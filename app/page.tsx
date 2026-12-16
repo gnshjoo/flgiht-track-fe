@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
-import { AircraftInfo, AircraftResponse, AircraftState, Bounds, Feed, Route } from "@/lib/types";
+import { AircraftInfo, AircraftResponse, AircraftState, Bounds, Feed, FlightEndpoint, FlightSchedule, Route } from "@/lib/types";
 import { PLANE_PATH } from "@/lib/plane";
 import {
   fetchAircraft,
@@ -137,6 +137,7 @@ export default function TrackingPage() {
           path: track.path,
           departure: track.estDepartureAirport ?? null,
           arrival: track.estArrivalAirport ?? null,
+          schedule: track.schedule ?? null,
         });
         if (track.estArrivalAirport) {
           fetchAirport(track.estArrivalAirport).then((airport) => {
@@ -276,6 +277,8 @@ export default function TrackingPage() {
                   </div>
                 </div>
               ) : null}
+
+              {route?.schedule && <ScheduleCard schedule={route.schedule} />}
 
               {/* Stats grid 2×2 */}
               <div className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.06] rounded-xl overflow-hidden">
@@ -458,6 +461,57 @@ function MetaRow({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
       >
         {v}
       </span>
+    </div>
+  );
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  Expected: "Scheduled", CheckIn: "Check-in", Boarding: "Boarding", GateClosed: "Gate closed",
+  Departed: "Departed", EnRoute: "En route", Approaching: "Approaching", Arrived: "Arrived",
+  Delayed: "Delayed", Canceled: "Canceled", Diverted: "Diverted", CanceledUncertain: "Canceled?",
+};
+
+function hhmm(iso: string) {
+  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
+function ScheduleSide({ label, e, align }: { label: string; e: FlightEndpoint; align: "left" | "right" }) {
+  const best = e.runwayTime ?? e.revisedTime ?? e.scheduledTime;
+  const delay = best && e.scheduledTime
+    ? Math.round((Date.parse(best) - Date.parse(e.scheduledTime)) / 60000)
+    : 0;
+  const tone = delay >= 15 ? "text-red-500" : delay >= 5 ? "text-amber-500" : delay < 0 ? "text-sky-500" : "text-emerald-500";
+  const place = [e.terminal && `T${e.terminal}`, e.gate && `Gate ${e.gate}`].filter(Boolean).join(" · ");
+  return (
+    <div className={align === "right" ? "text-right" : ""}>
+      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">{label}</div>
+      <div className={`text-[20px] font-bold tabular-nums leading-tight ${tone}`}>{best ? hhmm(best) : "—"}</div>
+      {delay !== 0 && e.scheduledTime && (
+        <div className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
+          <span className="line-through">{hhmm(e.scheduledTime)}</span>{" "}
+          <span className={tone}>{delay > 0 ? `+${delay}m` : `${delay}m`}</span>
+        </div>
+      )}
+      {place && <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{place}</div>}
+    </div>
+  );
+}
+
+function ScheduleCard({ schedule }: { schedule: FlightSchedule }) {
+  return (
+    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] p-3 space-y-2">
+      <div className="flex items-center gap-2 text-[12px]">
+        <span className="font-semibold text-slate-900 dark:text-slate-100">{schedule.flightNumber}</span>
+        {schedule.airline && <span className="text-slate-500 dark:text-slate-400 truncate">{schedule.airline}</span>}
+        <span className="ml-auto shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+          {STATUS_LABEL[schedule.status] ?? schedule.status}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <ScheduleSide label="Departure" e={schedule.departure} align="left" />
+        <ScheduleSide label="Arrival" e={schedule.arrival} align="right" />
+      </div>
+      <div className="text-[10px] text-slate-400 dark:text-slate-500">Schedule by AeroDataBox · times in your timezone</div>
     </div>
   );
 }

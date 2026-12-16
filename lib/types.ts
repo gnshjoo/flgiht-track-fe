@@ -37,6 +37,29 @@ export interface TrackResponse {
   path: TrackWaypoint[];
   estDepartureAirport: string | null;
   estArrivalAirport: string | null;
+  schedule?: FlightSchedule | null;
+}
+
+export interface FlightEndpoint {
+  iata: string | null;
+  airportName: string | null;
+  scheduledTime: string | null;
+  revisedTime: string | null;
+  runwayTime: string | null;
+  terminal: string | null;
+  gate: string | null;
+  checkInDesk: string | null;
+  baggageBelt: string | null;
+}
+
+export interface FlightSchedule {
+  flightNumber: string;
+  callsign: string | null;
+  status: string;
+  airline: string | null;
+  aircraftModel: string | null;
+  departure: FlightEndpoint;
+  arrival: FlightEndpoint;
 }
 
 export interface AircraftInfo {
@@ -64,6 +87,7 @@ export interface Route {
   departure: string | null;
   arrival: string | null;
   arrivalCoords: { lat: number; lng: number } | null;
+  schedule?: FlightSchedule | null;
 }
 
 export type Feed =
