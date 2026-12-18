@@ -1,0 +1,194 @@
+import type { AircraftInfo, AircraftState, FlightEndpoint, Route } from "@/lib/types";
+import { PLANE_PATH } from "@/lib/plane";
+import { bestTime, delayMinutes, delayTone, flightLabel, headline, routeProgress, type Tone } from "@/lib/flight";
+
+// Full class names so Tailwind can find them.
+const TEXT: Record<Tone, string> = { ontime: "text-ontime", minor: "text-minor", major: "text-major", early: "text-early" };
+
+interface Props {
+  aircraft: AircraftState;
+  info: AircraftInfo | null | undefined;
+  route: Route | null;
+  onClose: () => void;
+}
+
+export default function FlightPanel({ aircraft: ac, info, route, onClose }: Props) {
+  const schedule = route?.schedule;
+  const title = flightLabel(ac);
+  const callsign = ac.callsign?.trim();
+  const head = schedule ? headline(schedule, Date.now()) : null;
+  const progress = routeProgress(
+    route?.departureAirport ?? null,
+    { lat: ac.latitude, lng: ac.longitude },
+    route?.arrivalAirport ?? null
+  );
+  const arrived = schedule?.status === "Arrived";
+  const subtitle = schedule?.airline ?? info?.operator;
+
+  return (
+    <section
+      aria-label={`Flight ${title}`}
+      className="glass !bg-surface absolute z-[1000] bottom-0 inset-x-0 max-h-[58dvh] md:bottom-auto md:right-auto md:top-[84px] md:left-4 md:w-[380px] md:max-h-[calc(100dvh-108px)] overflow-y-auto overscroll-contain scrollbar-thin rounded-t-[24px] md:rounded-[24px] animate-slide-up md:animate-slide-in"
+    >
+      <header className="sticky top-0 z-10 flex items-start gap-3 px-5 pt-4 pb-3 bg-surface">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[22px] font-bold tracking-tight leading-7">
+            {title}
+            {callsign && callsign !== title && <span className="ml-2 text-[13px] font-medium tracking-normal text-label2">{callsign}</span>}
+          </h2>
+          <p className="truncate text-[14px] text-label2">{subtitle || "Aircraft"}</p>
+        </div>
+        <button
+          onClick={onClose}
+          aria-label="Close"
+          className="shrink-0 -mr-1.5 -mt-0.5 w-10 h-10 grid place-items-center rounded-full bg-fill/15 hover:bg-fill/25 text-label2 transition-colors"
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+            <path d="m2 2 10 10M12 2 2 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div className="px-5 pb-[calc(20px+env(safe-area-inset-bottom))] space-y-5">
+        {route?.status === "loading" && <p className="text-[14px] text-label2 animate-pulse">Loading flight path…</p>}
+        {route?.status === "failed" && <p className="text-[14px] text-label2">Flight path unavailable</p>}
+
+        {route?.status === "ready" && (route.departure || route.arrival) && (
+          <div>
+            {head ? (
+              <p className={`mb-3 text-[17px] font-semibold tabular-nums ${head.tone ? TEXT[head.tone] : ""}`}>{head.text}</p>
+            ) : (
+              progress && <p className="mb-3 text-[17px] font-semibold tabular-nums">{km(progress.leftKm)} to go</p>
+            )}
+            <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4">
+              <span className="text-[32px] font-bold leading-none tracking-tight">{route.departure ?? "—"}</span>
+              <ProgressLine fraction={arrived ? 1 : progress?.fraction ?? null} />
+              <span className="text-[32px] font-bold leading-none tracking-tight">{route.arrival ?? "—"}</span>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-4">
+              <Endpoint name={schedule?.departure.airportName ?? route.departureAirport?.name} end={schedule?.departure} />
+              <Endpoint name={schedule?.arrival.airportName ?? route.arrivalAirport?.name} end={schedule?.arrival} right />
+            </div>
+            {schedule ? (
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <Stand title="Departure" end={schedule.departure} extra={["Check-in", schedule.departure.checkInDesk]} />
+                <Stand title="Arrival" end={schedule.arrival} extra={["Baggage belt", schedule.arrival.baggageBelt]} />
+              </div>
+            ) : (
+              <p className="mt-4 text-[14px] text-label2">Terminal and gate aren’t available for this flight.</p>
+            )}
+          </div>
+        )}
+
+        <details className="group rounded-[14px] bg-fill/10 text-[14px]">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-4 font-medium [&::-webkit-details-marker]:hidden">
+            Aircraft details
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-label2 transition-transform group-open:rotate-180" aria-hidden>
+              <path d="m2 4 4 4 4-4" />
+            </svg>
+          </summary>
+          <dl className="px-4 pb-1 divide-y divide-line/20">
+            <Row k="Altitude" v={unit(ac.altitude, 3.281, "ft")} />
+            <Row k="Ground speed" v={unit(ac.velocity, 1.944, "kt")} />
+            <Row k="Vertical speed" v={unit(ac.verticalRate, 196.85, "ft/min")} />
+            <Row k="Heading" v={ac.heading === null ? null : `${Math.round(ac.heading)}°`} />
+            <Row k="Model" v={info?.model ?? schedule?.aircraftModel ?? null} />
+            <Row k="Registration" v={info?.registration ?? null} />
+            <Row k="Owner" v={info?.owner ?? null} />
+            <Row k="Built" v={info?.built ?? null} />
+            <Row k="ICAO 24-bit" v={ac.icao24.toUpperCase()} />
+          </dl>
+        </details>
+
+        {schedule && <p className="text-[12px] text-label2">Schedule by AeroDataBox. Times are in your time zone.</p>}
+      </div>
+    </section>
+  );
+}
+
+const km = (v: number) => `${Math.round(v).toLocaleString("en-US")} km`;
+const unit = (v: number | null, factor: number, suffix: string) =>
+  v === null ? null : `${Math.round(v * factor).toLocaleString("en-US")} ${suffix}`;
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+function ProgressLine({ fraction }: { fraction: number | null }) {
+  const pct = `${Math.round((fraction ?? 0) * 100)}%`;
+  return (
+    <div
+      className="relative h-6 mx-3"
+      {...(fraction !== null && { role: "img", "aria-label": `${pct} of the route flown` })}
+    >
+      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dotted border-label2/50" />
+      {fraction !== null && (
+        <>
+          <div className="absolute left-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-accent" style={{ width: pct }} />
+          <svg
+            viewBox="0 0 32 32"
+            className="absolute top-0 w-6 h-6 -translate-x-1/2 rotate-90 text-accent"
+            style={{ left: pct }}
+            fill="currentColor"
+            aria-hidden
+          >
+            <path d={PLANE_PATH} />
+          </svg>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Endpoint({ name, end, right }: { name?: string | null; end?: FlightEndpoint; right?: boolean }) {
+  const best = end && bestTime(end);
+  const delay = end ? delayMinutes(end) : null;
+  const tone = delayTone(delay);
+  return (
+    <div className={`min-w-0 ${right ? "text-right" : ""}`}>
+      <p className="text-[13px] leading-[18px] text-label2 line-clamp-2">{name}</p>
+      {best && (
+        <p className="mt-1 text-[20px] font-semibold tabular-nums">
+          {!!delay && end?.scheduledTime && (
+            <s className="mr-1.5 text-[14px] font-normal text-label2">{hhmm(end.scheduledTime)}</s>
+          )}
+          <span className={tone ? TEXT[tone] : ""}>{hhmm(best)}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Where to go at the airport: the biggest thing in the panel. */
+function Stand({ title, end, extra: [extraLabel, extra] }: { title: string; end: FlightEndpoint; extra: [string, string | null] }) {
+  return (
+    <div className="min-w-0 rounded-[16px] bg-fill/10 px-3.5 py-3">
+      <h3 className="text-[13px] font-semibold text-label2">{title}</h3>
+      <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+        {end.terminal && <Big k="Terminal" v={end.terminal} />}
+        <Big k="Gate" v={end.gate} accent />
+      </dl>
+      {extra && (
+        <p className="mt-2 text-[13px] text-label2">
+          {extraLabel} <span className="font-semibold text-label">{extra}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Big({ k, v, accent }: { k: string; v: string | null; accent?: boolean }) {
+  return (
+    <div>
+      <dt className="text-[12px] text-label2">{k}</dt>
+      <dd className={`text-[36px] font-bold leading-10 tracking-tight ${!v ? "text-label2/50" : accent ? "text-accent" : ""}`}>{v ?? "—"}</dd>
+    </div>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string | null }) {
+  if (!v) return null;
+  return (
+    <div className="flex justify-between gap-4 py-2.5 text-[14px]">
+      <dt className="text-label2 shrink-0">{k}</dt>
+      <dd className="font-medium text-right">{v}</dd>
+    </div>
+  );
+}

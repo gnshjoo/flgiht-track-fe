@@ -2,32 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens shared with the Contrail Android app (ui/Theme.kt). RGB triplets so Tailwind can apply alpha. */
 :root {
-  --bg-primary: #f5f5f2;
-  --bg-map: #e2e8f0;
-  --bg-panel: rgba(255, 255, 255, 0.96);
-  --bg-panel-solid: #ffffff;
-  --border: rgba(15, 23, 42, 0.08);
-  --border-2: rgba(15, 23, 42, 0.04);
-  --text-primary: #0f172a;
-  --text-secondary: #52525b;
-  --text-tertiary: #94959b;
-  --accent: #ff7a00;
-  --accent-2: #fbd200;
+  --c-map: 212 218 224;
+  --c-surface: 255 255 255;
+  --c-fill: 118 118 128;
+  --c-label: 0 0 0;
+  --c-label2: 99 99 104;
+  --c-line: 60 60 67;
+  --c-accent: 0 122 255;
+  --c-plane: 58 58 60;
+  --c-ontime: 36 138 61;
+  --c-minor: 178 80 0;
+  --c-major: 215 0 21;
+  --c-early: 0 113 164;
 }
 
 .dark {
-  --bg-primary: #14161a;
-  --bg-map: #0a0c10;
-  --bg-panel: rgba(22, 25, 31, 0.96);
-  --bg-panel-solid: #161920;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-2: rgba(255, 255, 255, 0.04);
-  --text-primary: #eceff2;
-  --text-secondary: #9aa1ad;
-  --text-tertiary: #5e6470;
-  --accent: #ff7a00;
-  --accent-2: #fbd200;
+  --c-map: 35 35 37;
+  --c-surface: 28 28 30;
+  --c-fill: 118 118 128;
+  --c-label: 255 255 255;
+  --c-label2: 152 152 159;
+  --c-line: 120 120 128;
+  --c-accent: 10 132 255;
+  --c-plane: 235 235 240;
+  --c-ontime: 48 209 88;
+  --c-minor: 255 159 10;
+  --c-major: 255 105 97;
+  --c-early: 100 210 255;
 }
 
 html,
@@ -36,8 +39,8 @@ body {
 }
 
 body {
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  background: rgb(var(--c-map));
+  color: rgb(var(--c-label));
   overflow: hidden;
   font-feature-settings: "cv11", "ss03";
   -webkit-font-smoothing: antialiased;
@@ -45,25 +48,22 @@ body {
 }
 
 @layer components {
-  .fr-panel {
-    @apply bg-white/[0.96] dark:bg-[#161920]/[0.96] backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.08] rounded-2xl shadow-2xl;
-  }
-  .fr-input {
-    @apply bg-transparent outline-none border-0 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500;
+  .glass {
+    @apply bg-surface/90 backdrop-blur-xl border border-line/20 shadow-[0_8px_30px_rgba(0,0,0,0.14)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)];
   }
 }
 
 /* ---------- scrollbar ---------- */
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  scrollbar-color: rgb(var(--c-label2) / 0.4) transparent;
 }
 .scrollbar-thin::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--c-label2) / 0.4);
   border-radius: 2px;
 }
 .scrollbar-thin::-webkit-scrollbar-track {
@@ -72,37 +72,65 @@ body {
 
 /* ---------- leaflet overrides ---------- */
 .leaflet-container {
-  background: var(--bg-map) !important;
+  background: rgb(var(--c-map)) !important;
   font-family: inherit !important;
 }
 .leaflet-control-attribution {
-  background: rgba(0, 0, 0, 0.5) !important;
-  color: rgba(255, 255, 255, 0.4) !important;
+  background: rgb(var(--c-surface) / 0.7) !important;
+  color: rgb(var(--c-label2)) !important;
   font-size: 10px !important;
 }
 .leaflet-control-attribution a {
-  color: rgba(255, 255, 255, 0.6) !important;
-}
-html:not(.dark) .leaflet-control-attribution {
-  background: rgba(255, 255, 255, 0.7) !important;
-  color: rgba(15, 23, 42, 0.55) !important;
-}
-html:not(.dark) .leaflet-control-attribution a {
-  color: rgba(15, 23, 42, 0.75) !important;
+  color: rgb(var(--c-label2)) !important;
 }
 
-/* plane tooltip */
+.plane {
+  fill: rgb(var(--c-plane));
+  stroke: rgb(var(--c-surface));
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+.plane-selected {
+  fill: rgb(var(--c-accent));
+  stroke: #fff;
+  stroke-width: 2;
+}
+.plane-halo {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(var(--c-accent) / 0.18);
+}
+
+.route-line {
+  stroke: rgb(var(--c-accent));
+}
+
+.airport-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 3px solid rgb(var(--c-accent));
+  background: rgb(var(--c-surface));
+}
+.airport-label {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.airport-label,
 .plane-tooltip {
-  background: rgba(0, 0, 0, 0.75) !important;
-  color: #fbd200 !important;
+  background: rgb(var(--c-surface)) !important;
+  color: rgb(var(--c-label)) !important;
   border: none !important;
-  border-radius: 4px !important;
+  border-radius: 7px !important;
   padding: 2px 7px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
   font-family: inherit !important;
-  letter-spacing: 0.02em !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4) !important;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25) !important;
 }
 .plane-tooltip::before {
   display: none !important;
@@ -137,11 +165,11 @@ html:not(.dark) .leaflet-control-attribution a {
   animation: slide-up 0.22s ease-out;
 }
 
-@keyframes blink {
-  50% {
-    opacity: 0.3;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
-}
-.animate-blink {
-  animation: blink 1.4s infinite;
 }

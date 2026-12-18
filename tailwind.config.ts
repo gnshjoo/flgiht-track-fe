@@ -9,13 +9,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        dark: "#14161a",
-        fr24: {
-          yellow: "#FBD200",
-          orange: "#FF7A00",
-          blue: "#5AB0FF",
-          red: "#E84545",
-        },
+        map: "rgb(var(--c-map) / <alpha-value>)",
+        surface: "rgb(var(--c-surface) / <alpha-value>)",
+        fill: "rgb(var(--c-fill) / <alpha-value>)",
+        label: "rgb(var(--c-label) / <alpha-value>)",
+        label2: "rgb(var(--c-label2) / <alpha-value>)",
+        line: "rgb(var(--c-line) / <alpha-value>)",
+        accent: "rgb(var(--c-accent) / <alpha-value>)",
+        ontime: "rgb(var(--c-ontime) / <alpha-value>)",
+        minor: "rgb(var(--c-minor) / <alpha-value>)",
+        major: "rgb(var(--c-major) / <alpha-value>)",
+        early: "rgb(var(--c-early) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],

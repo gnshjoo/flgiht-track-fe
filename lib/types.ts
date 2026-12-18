@@ -15,6 +15,7 @@ export interface AircraftState {
   velocity: number | null;
   heading: number | null;
   verticalRate: number | null;
+  flightNumber?: string | null;
 }
 
 export interface AircraftResponse {
@@ -80,13 +81,20 @@ export type Bounds = {
   lomax: number;
 };
 
+export interface AirportPoint {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 export interface Route {
   icao24: string;
   status: "loading" | "ready" | "failed";
   path: TrackWaypoint[];
   departure: string | null;
   arrival: string | null;
-  arrivalCoords: { lat: number; lng: number } | null;
+  departureAirport: AirportPoint | null;
+  arrivalAirport: AirportPoint | null;
   schedule?: FlightSchedule | null;
 }
 

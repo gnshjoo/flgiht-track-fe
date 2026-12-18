@@ -3,6 +3,9 @@
 import { useEffect, useRef, useCallback } from "react";
 import type { DivIcon, Map as LeafletMap, LayerGroup, Marker, TileLayer } from "leaflet";
 import { AircraftState, Bounds, Route } from "@/lib/types";
+import { flightLabel } from "@/lib/flight";
+import { PLANE_PATH } from "@/lib/plane";
+import { useTheme } from "@/lib/theme-context";
 import { trackLine, unwrapLng } from "@/lib/track";
 
 type L = typeof import("leaflet");
@@ -11,32 +14,36 @@ const glyphSize = (sel: boolean, isMobile: boolean) => (sel ? 28 : isMobile ? 26
 const iconBox = (sel: boolean, isMobile: boolean) =>
   glyphSize(sel, isMobile) + (sel || isMobile ? 12 : 0);
 
-// FR24-style top-down plane silhouette (nose up → heading 0° = north)
+const TILE_ROOT = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
+const tileUrls = (theme: string) => {
+  const tone = theme === "dark" ? "Dark" : "Light";
+  return ["Base", "Reference"].map((l) => `${TILE_ROOT}/World_${tone}_Gray_${l}/MapServer/tile/{z}/{y}/{x}`);
+};
+
+// Colours come from CSS classes so markers and lines follow the theme without being redrawn.
 function planeIcon(L: L, heading: number | null, sel: boolean, isMobile: boolean): DivIcon {
-  const color = sel ? "#FF7A00" : "#FBD200";
   const sz = glyphSize(sel, isMobile);
-  const glow = sel
-    ? "drop-shadow(0 0 4px rgba(255,122,0,.9)) drop-shadow(0 0 2px rgba(0,0,0,.7))"
-    : "drop-shadow(0 0 2px rgba(0,0,0,.8))";
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 32 32" fill="${color}" style="transform:rotate(${heading ?? 0}deg);filter:${glow}"><path d="M16 2 C 15.4 2 14.8 2.7 14.6 4 L 14 10 L 2 15.5 L 2 17.5 L 14 15 L 13.7 22 L 9.5 24 L 9.5 25.5 L 16 24 L 22.5 25.5 L 22.5 24 L 18.3 22 L 18 15 L 30 17.5 L 30 15.5 L 18 10 L 17.4 4 C 17.2 2.7 16.6 2 16 2 Z"/></svg>`;
-
-  // Wrap in a larger touch target on mobile; pulse halo on selected
-  let html: string;
-  if (sel) {
-    html = `<div style="width:${sz + 12}px;height:${sz + 12}px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;animation:plane-pulse 1.8s ease-in-out infinite">${svg}</div>`;
-  } else if (isMobile) {
-    html = `<div style="padding:6px;display:inline-flex;align-items:center;justify-content:center">${svg}</div>`;
-  } else {
-    html = svg;
-  }
-
   const total = iconBox(sel, isMobile);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="plane ${sel ? "plane-selected" : ""}" width="${sz}" height="${sz}" viewBox="0 0 32 32" style="transform:rotate(${heading ?? 0}deg)"><path d="${PLANE_PATH}"/></svg>`;
   return L.divIcon({
     className: "",
     iconSize: [total, total],
     iconAnchor: [total / 2, total / 2],
-    html,
+    html: `<div class="${sel ? "plane-halo" : "grid place-items-center"}" style="width:${total}px;height:${total}px">${svg}</div>`,
+  });
+}
+
+function airportMarker(L: L, lat: number, lng: number, code: string) {
+  const html = document.createElement("div");
+  const label = document.createElement("div");
+  html.className = "airport-dot";
+  label.className = "airport-label";
+  label.textContent = code;
+  html.append(label);
+  return L.marker([lat, lng], {
+    icon: L.divIcon({ className: "", iconSize: [12, 12], iconAnchor: [6, 6], html }),
+    interactive: false,
+    zIndexOffset: 900,
   });
 }
 
@@ -55,6 +62,9 @@ export default function TrackingMap({
   onSelectAircraft,
   onBoundsChange,
 }: Props) {
+  const { theme } = useTheme();
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const LRef = useRef<typeof import("leaflet") | null>(null);
@@ -108,17 +118,6 @@ export default function TrackingMap({
         });
       }
 
-      // Pulse animation (orange halo for selected aircraft — FR24 classic)
-      if (!document.getElementById("plane-pulse-css")) {
-        const s = document.createElement("style");
-        s.id = "plane-pulse-css";
-        s.textContent = `
-          @keyframes plane-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,122,0,.5)}50%{box-shadow:0 0 0 12px rgba(255,122,0,0)}}
-          .leaflet-container{background:var(--bg-map)!important}
-        `;
-        document.head.appendChild(s);
-      }
-
       if (cancelled || !containerRef.current) return;
 
       LRef.current = L;
@@ -132,18 +131,10 @@ export default function TrackingMap({
         worldCopyJump: true,
       });
 
-      // Esri Firefly Imagery Hybrid: Firefly imagery + boundaries/places labels
-      tileLayerRef.current = L.tileLayer(
-        "https://fly.maptiles.arcgis.com/arcgis/rest/services/World_Imagery_Firefly/MapServer/tile/{z}/{y}/{x}",
-        {
-          maxZoom: 19,
-          attribution: "Esri, Maxar, Earthstar Geographics",
-        }
-      ).addTo(map);
-      labelLayerRef.current = L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-        { maxZoom: 19 }
-      ).addTo(map);
+      // Esri Canvas needs no API key and has a light and a dark variant
+      const [base, labels] = tileUrls(themeRef.current);
+      tileLayerRef.current = L.tileLayer(base, { attribution: "Esri, HERE, Garmin, OpenStreetMap contributors" }).addTo(map);
+      labelLayerRef.current = L.tileLayer(labels).addTo(map);
 
       planeLayerRef.current = L.layerGroup().addTo(map);
       trackLayerRef.current = L.layerGroup().addTo(map);
@@ -166,6 +157,12 @@ export default function TrackingMap({
   }, [emitBounds]);
 
   useEffect(() => {
+    const [base, labels] = tileUrls(theme);
+    tileLayerRef.current?.setUrl(base);
+    labelLayerRef.current?.setUrl(labels);
+  }, [theme]);
+
+  useEffect(() => {
     const L = LRef.current;
     const layer = planeLayerRef.current;
     if (!L || !layer) return;
@@ -180,7 +177,7 @@ export default function TrackingMap({
       visibleIds.add(ac.icao24);
       const sel = ac.icao24 === selected?.icao24;
       const key = `${ac.heading ?? 0}|${sel}|${isMobile}`;
-      const label = ac.callsign?.trim() || ac.icao24;
+      const label = flightLabel(ac);
       const entry = markers.get(ac.icao24);
 
       if (!entry) {
@@ -242,68 +239,30 @@ export default function TrackingMap({
     const live =
       sel && sel.icao24 === route.icao24 ? { lat: sel.latitude, lng: sel.longitude } : null;
     const line = trackLine(route.path, live);
-    if (line.length < 2) return;
-    const latlngs = line.map((p) => L.latLng(p.lat, p.lng));
+    const tail = live ?? line[line.length - 1];
+    if (!tail) return;
 
-    // Traveled path - Glow (FR24 yellow halo)
-    L.polyline(latlngs, {
-      color: "#FBD200",
-      weight: 6,
-      opacity: 0.18,
-      lineCap: "round",
-      lineJoin: "round",
-    }).addTo(layer);
+    if (line.length >= 2) {
+      const latlngs = line.map((p) => L.latLng(p.lat, p.lng));
+      L.polyline(latlngs, { className: "route-line", weight: 8, opacity: 0.18 }).addTo(layer);
+      L.polyline(latlngs, { className: "route-line", weight: 3 }).addTo(layer);
+    }
 
-    // Traveled path - Main solid line
-    L.polyline(latlngs, {
-      color: "#FBD200",
-      weight: 2.5,
-      opacity: 0.9,
-      lineCap: "round",
-      lineJoin: "round",
-    }).addTo(layer);
-
-    // Departure airport marker — FR24 classic: yellow dot + label chip
-    const dep = line[0];
-    const depLabel = route.departure ?? "DEP";
-    L.marker([dep.lat, dep.lng], {
-      icon: L.divIcon({
-        className: "",
-        iconSize: [12, 12],
-        iconAnchor: [6, 6],
-        html: `<div style="position:relative"><div style="width:10px;height:10px;border:2px solid #fff;background:#FBD200;border-radius:2px;box-shadow:0 0 0 2px rgba(0,0,0,.6)"></div><div style="position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#FBD200;font-size:10px;font-weight:600;padding:2px 6px;border-radius:3px;white-space:nowrap;letter-spacing:0.04em">${depLabel}</div></div>`,
-      }),
-      interactive: false,
-      zIndexOffset: 900,
-    }).addTo(layer);
-
-    // 현재 위치 → 도착 공항 예상 경로 (연하게)
-    if (route.arrivalCoords) {
-      const cur = line[line.length - 1];
-      const arrLng = unwrapLng(route.arrivalCoords.lng, cur.lng);
-
-      // Projected route - dashed FR24 orange, faint
-      L.polyline([L.latLng(cur.lat, cur.lng), L.latLng(route.arrivalCoords.lat, arrLng)], {
-        color: "#FF7A00",
-        weight: 2,
-        opacity: 0.5,
-        dashArray: "6 6",
-        lineCap: "round",
-        lineJoin: "round",
+    const { departureAirport: dep, arrivalAirport: arr } = route;
+    if (dep) {
+      const first = line[0] ?? tail;
+      airportMarker(L, dep.lat, unwrapLng(dep.lng, first.lng), route.departure ?? "").addTo(layer);
+    }
+    if (arr) {
+      const from = line[line.length - 1] ?? tail;
+      const lng = unwrapLng(arr.lng, from.lng);
+      L.polyline([L.latLng(from.lat, from.lng), L.latLng(arr.lat, lng)], {
+        className: "route-line",
+        weight: 2.5,
+        opacity: 0.6,
+        dashArray: "2 8",
       }).addTo(layer);
-
-      // Arrival airport marker — FR24 orange
-      const arrLabel = route.arrival ?? "ARR";
-      L.marker([route.arrivalCoords.lat, arrLng], {
-        icon: L.divIcon({
-          className: "",
-          iconSize: [12, 12],
-          iconAnchor: [6, 6],
-          html: `<div style="position:relative"><div style="width:10px;height:10px;border:2px solid #fff;background:#FF7A00;border-radius:2px;box-shadow:0 0 0 2px rgba(0,0,0,.6)"></div><div style="position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#FF7A00;font-size:10px;font-weight:600;padding:2px 6px;border-radius:3px;white-space:nowrap;letter-spacing:0.04em">${arrLabel}</div></div>`,
-        }),
-        interactive: false,
-        zIndexOffset: 900,
-      }).addTo(layer);
+      airportMarker(L, arr.lat, lng, route.arrival ?? "").addTo(layer);
     }
   }, [route, selected?.latitude, selected?.longitude]);
 
@@ -316,20 +275,20 @@ export default function TrackingMap({
     const live =
       sel && sel.icao24 === route.icao24 ? { lat: sel.latitude, lng: sel.longitude } : null;
     const line = trackLine(route.path, live);
-    if (line.length < 2) return;
-    const points = line.map((p) => L.latLng(p.lat, p.lng));
-    if (route.arrivalCoords) {
-      points.push(
-        L.latLng(route.arrivalCoords.lat, unwrapLng(route.arrivalCoords.lng, line[line.length - 1].lng))
-      );
-    }
+    const ends = line.length ? line : live ? [live] : [];
+    if (!ends.length) return;
+    const points = ends.map((p) => L.latLng(p.lat, p.lng));
+    const { departureAirport: dep, arrivalAirport: arr } = route;
+    if (dep) points.push(L.latLng(dep.lat, unwrapLng(dep.lng, ends[0].lng)));
+    if (arr) points.push(L.latLng(arr.lat, unwrapLng(arr.lng, ends[ends.length - 1].lng)));
+    if (points.length < 2) return;
 
     isFlyingRef.current = true;
     const isMobileFly = window.matchMedia("(max-width: 768px)").matches;
     // Account for fixed overlays: desktop left panel (~360px) + top bar (~60px);
     // mobile bottom sheet covers ~60vh.
     map.flyToBounds(L.latLngBounds(points), {
-      paddingTopLeft: isMobileFly ? [40, 80] : [390, 90],
+      paddingTopLeft: isMobileFly ? [40, 100] : [420, 100],
       paddingBottomRight: isMobileFly ? [40, Math.round(window.innerHeight * 0.6)] : [80, 80],
       maxZoom: 8,
       duration: 1,
@@ -340,8 +299,7 @@ export default function TrackingMap({
   return (
     <div
       ref={containerRef}
-      className="w-full h-full absolute inset-0"
-      style={{ background: "var(--bg-map)" }}
+      className="w-full h-full absolute inset-0 bg-map"
     />
   );
 }

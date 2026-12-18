@@ -24,27 +24,27 @@ export default function FirstLoadOverlay({ feed, onRetry }: Props) {
   }, [startedAt]);
 
   return (
-    <div className="absolute inset-0 z-[950] flex items-center justify-center bg-black/60 px-4">
+    <div className="absolute inset-0 z-[950] flex items-center justify-center bg-map/60 px-4">
       <div
         role={feed.status === "down" ? "alert" : "status"}
-        className="w-full max-w-sm rounded-2xl border border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#161920]/95 backdrop-blur-xl px-6 py-7 text-center shadow-2xl"
+        className="w-full max-w-sm glass rounded-[20px] px-6 py-7 text-center"
       >
-        <div className={`mx-auto h-10 w-10 text-fr24-yellow ${feed.status === "waking" ? "animate-pulse" : ""}`}>
+        <div className={`mx-auto h-10 w-10 text-accent ${feed.status === "waking" ? "animate-pulse" : ""}`}>
           <svg viewBox="0 0 32 32" fill="currentColor">
             <path d={PLANE_PATH} />
           </svg>
         </div>
         {feed.status === "waking" ? (
           <>
-            <p className="mt-4 text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+            <p className="mt-4 text-[17px] font-semibold">
               Connecting to live flight data…
             </p>
             {elapsed >= SLOW_AFTER_S && (
               <>
-                <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+                <p className="mt-2 text-[14px] text-label2">
                   The server is waking up. The first load can take up to 20 seconds.
                 </p>
-                <p className="mt-3 text-[12px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
+                <p className="mt-3 text-[13px] tabular-nums text-label2">
                   {elapsed} s
                 </p>
               </>
@@ -52,13 +52,13 @@ export default function FirstLoadOverlay({ feed, onRetry }: Props) {
           </>
         ) : (
           <>
-            <p className="mt-4 text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+            <p className="mt-4 text-[17px] font-semibold">
               Couldn&apos;t reach flight data
             </p>
-            <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{feed.message}</p>
+            <p className="mt-2 text-[13px] text-label2">{feed.message}</p>
             <button
               onClick={onRetry}
-              className="mt-5 min-h-[44px] w-full rounded-lg bg-fr24-yellow px-6 text-[14px] font-semibold text-slate-900 transition-opacity hover:opacity-90"
+              className="mt-5 min-h-[44px] w-full rounded-full bg-accent px-6 text-[16px] font-semibold text-white transition-opacity hover:opacity-90"
             >
               Retry
             </button>
