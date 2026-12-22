@@ -98,13 +98,15 @@ export interface Route {
   schedule?: FlightSchedule | null;
 }
 
+import type { FeedError } from "./messages";
+
 export type Feed =
   | { status: "waking"; startedAt: number }
-  | { status: "down"; message: string }
+  | { status: "down"; error: FeedError }
   | {
       status: "live";
       aircraft: AircraftState[];
       updatedAt: Date;
       refreshing: boolean;
-      staleError: string | null;
+      staleError: FeedError | null;
     };

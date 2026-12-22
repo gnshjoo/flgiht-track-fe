@@ -14,15 +14,22 @@ import ThemeToggle from "@/components/ThemeToggle";
 import LanguageToggle from "@/components/LanguageToggle";
 import FirstLoadOverlay from "@/components/FirstLoadOverlay";
 import FlightPanel from "@/components/FlightPanel";
+import { useI18n } from "@/lib/i18n-context";
+import type { FeedError } from "@/lib/messages";
 
 const TrackingMap = dynamic(() => import("@/components/TrackingGlobe"), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-map">
-      <div className="text-label2 text-sm animate-pulse">Loading map…</div>
-    </div>
-  ),
+  loading: () => <MapLoading />,
 });
+
+function MapLoading() {
+  const { t } = useI18n();
+  return (
+    <div className="w-full h-full flex items-center justify-center bg-map">
+      <div className="text-label2 text-sm animate-pulse">{t.loadingMap}</div>
+    </div>
+  );
+}
 
 type Selection = { icao24: string; snapshot: AircraftState } | null;
 
@@ -32,6 +39,7 @@ const FETCH_TIMEOUT_MS = 45_000;
 const SCHEDULE_REFRESH_MS = 120_000;
 
 export default function TrackingPage() {
+  const { locale, t } = useI18n();
   const [feed, setFeed] = useState<Feed>(() => ({ status: "waking", startedAt: Date.now() }));
   const [selection, setSelection] = useState<Selection>(null);
   const [route, setRoute] = useState<Route | null>(null);
@@ -45,7 +53,7 @@ export default function TrackingPage() {
   const selectedIcaoRef = useRef<string | null>(null);
 
   const loadFeed = useCallback(
-    async (request: (signal: AbortSignal) => Promise<AircraftResponse>, failMessage: string) => {
+    async (request: (signal: AbortSignal) => Promise<AircraftResponse>, failError: FeedError) => {
       fetchRef.current?.abort();
       const ctrl = new AbortController();
       fetchRef.current = ctrl;
@@ -67,8 +75,8 @@ export default function TrackingPage() {
         if (ctrl.signal.aborted && ctrl.signal.reason?.name !== "TimeoutError") return;
         setFeed((f) =>
           f.status === "live"
-            ? { ...f, refreshing: false, staleError: failMessage }
-            : { status: "down", message: failMessage }
+            ? { ...f, refreshing: false, staleError: failError }
+            : { status: "down", error: failError }
         );
       } finally {
         clearTimeout(timer);
@@ -79,7 +87,7 @@ export default function TrackingPage() {
 
   const loadForBounds = useCallback(
     (bounds: Bounds) =>
-      loadFeed((signal) => fetchAircraft(bounds, signal), "Unable to load aircraft data."),
+      loadFeed((signal) => fetchAircraft(bounds, signal), "loadFailed"),
     [loadFeed]
   );
 
@@ -156,7 +164,7 @@ export default function TrackingPage() {
         // A flight number is looked up worldwide, so the one match may be off the current map.
         if (data.aircraft.length === 1) handleSelect(data.aircraft[0]);
         return data;
-      }, "Search failed.");
+      }, "searchFailed");
     },
     [loadFeed, reload, handleSelect]
   );
@@ -210,8 +218,8 @@ export default function TrackingPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Flight number, e.g. KE123"
-            aria-label="Search by flight number"
+            placeholder={t.searchPlaceholder}
+            aria-label={t.searchLabel}
             autoCapitalize="characters"
             autoCorrect="off"
             spellCheck={false}
@@ -227,7 +235,7 @@ export default function TrackingPage() {
               }}
               className="shrink-0 h-11 px-2 rounded-[8px] text-[15px] font-bold text-accent"
             >
-              Clear
+              {t.clear}
             </button>
           )}
         </form>
@@ -256,18 +264,18 @@ export default function TrackingPage() {
         >
           <span className={`w-2 h-2 rounded-full ${feed.staleError ? "bg-minor" : "bg-ontime"} ${feed.refreshing ? "animate-pulse" : ""}`} />
           <span className="font-bold">
-            {feed.aircraft.length.toLocaleString("en-US")} {searchMode ? "found" : "aircraft"}
+            {(searchMode ? t.foundCount : t.aircraftCount)(feed.aircraft.length.toLocaleString(locale))}
           </span>
           {feed.staleError ? (
             <>
-              <span className="text-label2">Update failed</span>
+              <span className="text-label2">{t.updateFailed}</span>
               <button onClick={reload} className="h-11 font-bold text-accent">
-                Retry
+                {t.retry}
               </button>
             </>
           ) : (
             <span className="text-label2">
-              {feed.refreshing ? "Updating…" : `Updated ${feed.updatedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`}
+              {feed.refreshing ? t.updating : t.updated(feed.updatedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}
             </span>
           )}
         </div>

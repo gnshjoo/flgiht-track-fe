@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Feed } from "@/lib/types";
 import { PLANE_PATH } from "@/lib/plane";
+import { useI18n } from "@/lib/i18n-context";
 
 interface Props {
   feed: Extract<Feed, { status: "waking" | "down" }>;
@@ -12,6 +13,7 @@ interface Props {
 const SLOW_AFTER_S = 4;
 
 export default function FirstLoadOverlay({ feed, onRetry }: Props) {
+  const { t } = useI18n();
   const startedAt = feed.status === "waking" ? feed.startedAt : null;
   const [elapsed, setElapsed] = useState(0);
 
@@ -37,15 +39,15 @@ export default function FirstLoadOverlay({ feed, onRetry }: Props) {
         {feed.status === "waking" ? (
           <>
             <p className="mt-4 text-[17px] font-bold">
-              Connecting to live flight data…
+              {t.connecting}
             </p>
             {elapsed >= SLOW_AFTER_S && (
               <>
                 <p className="mt-2 text-[14px] text-label2">
-                  The server is waking up. The first load can take up to 20 seconds.
+                  {t.wakingUp}
                 </p>
                 <p className="mt-3 text-[13px] tabular-nums text-label2">
-                  {elapsed} s
+                  {t.seconds(elapsed)}
                 </p>
               </>
             )}
@@ -53,14 +55,14 @@ export default function FirstLoadOverlay({ feed, onRetry }: Props) {
         ) : (
           <>
             <p className="mt-4 text-[17px] font-bold">
-              Couldn&apos;t reach flight data
+              {t.unreachable}
             </p>
-            <p className="mt-2 text-[13px] text-label2">{feed.message}</p>
+            <p className="mt-2 text-[13px] text-label2">{t[feed.error]}</p>
             <button
               onClick={onRetry}
               className="mt-5 min-h-[44px] w-full rounded-[8px] bg-accent px-6 text-[16px] font-bold text-white dark:text-map transition-opacity hover:opacity-90"
             >
-              Retry
+              {t.retry}
             </button>
           </>
         )}
