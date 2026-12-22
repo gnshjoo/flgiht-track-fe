@@ -14,7 +14,8 @@ interface Props {
 
 export default function FlightPanel({ aircraft: ac, info, route, onClose }: Props) {
   const schedule = route?.schedule;
-  const title = flightLabel(ac);
+  // The live feed may only carry the ICAO callsign (KAL892); the schedule knows the IATA number (KE892).
+  const title = schedule?.flightNumber.replace(/\s/g, "") || flightLabel(ac);
   const callsign = ac.callsign?.trim();
   const head = schedule ? headline(schedule, Date.now()) : null;
   const progress = routeProgress(
@@ -71,8 +72,8 @@ export default function FlightPanel({ aircraft: ac, info, route, onClose }: Prop
             </div>
             {schedule ? (
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <Stand title="Departure" end={schedule.departure} extra={["Check-in", schedule.departure.checkInDesk]} />
-                <Stand title="Arrival" end={schedule.arrival} extra={["Baggage belt", schedule.arrival.baggageBelt]} />
+                <Stand title="Departure" end={schedule.departure} extra={["Check-in", schedule.departure.checkInDesk, CHECK_IN]} />
+                <Stand title="Arrival" end={schedule.arrival} extra={["Baggage belt", schedule.arrival.baggageBelt, BELT]} />
               </div>
             ) : (
               <p className="mt-4 text-[14px] text-label2">Terminal and gate aren’t available for this flight.</p>
@@ -159,16 +160,17 @@ function Endpoint({ name, end, right }: { name?: string | null; end?: FlightEndp
 }
 
 /** Where to go at the airport: the biggest thing in the panel. */
-function Stand({ title, end, extra: [extraLabel, extra] }: { title: string; end: FlightEndpoint; extra: [string, string | null] }) {
+function Stand({ title, end, extra: [extraLabel, extra, extraIcon] }: { title: string; end: FlightEndpoint; extra: [string, string | null, string] }) {
   return (
     <div className="min-w-0 rounded-[8px] bg-fill/[0.08] px-3.5 py-3">
       <h3 className="text-[13px] text-label2">{title}</h3>
       <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
         {end.terminal && <Big k="Terminal" v={end.terminal} />}
-        <Big k="Gate" v={end.gate} />
+        <Big k="Gate" v={end.gate} icon={GATE} />
       </dl>
       {extra && (
-        <p className="mt-2 text-[13px] text-label2">
+        <p className="mt-2 flex items-center gap-1.5 text-[13px] text-label2">
+          <Icon d={extraIcon} />
           {extraLabel} <span className="font-bold text-label">{extra}</span>
         </p>
       )}
@@ -176,10 +178,13 @@ function Stand({ title, end, extra: [extraLabel, extra] }: { title: string; end:
   );
 }
 
-function Big({ k, v }: { k: string; v: string | null }) {
+function Big({ k, v, icon }: { k: string; v: string | null; icon?: string }) {
   return (
     <div>
-      <dt className="text-[12px] text-label2">{k}</dt>
+      <dt className="flex items-center gap-1 text-[12px] text-label2">
+        {icon && <Icon d={icon} />}
+        {k}
+      </dt>
       <dd className={`text-[36px] font-bold leading-10 tabular-nums ${!v ? "text-label2/50" : ""}`}>{v ?? "—"}</dd>
     </div>
   );
@@ -192,5 +197,17 @@ function Row({ k, v }: { k: string; v: string | null }) {
       <dt className="text-label2 shrink-0">{k}</dt>
       <dd className="text-right tabular-nums">{v}</dd>
     </div>
+  );
+}
+
+const GATE = "M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21M3 21h18M14.5 12.5v.01";
+const BELT = "M7 8V6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v2M5 8h14v9H5zM9 8v9M15 8v9M3 20h18";
+const CHECK_IN = "M3 7h18v10H3zM15 7v10M6.5 11h5M6.5 13.5h3";
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
+      <path d={d} />
+    </svg>
   );
 }
