@@ -2,35 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens shared with the Contrail Android app (ui/Theme.kt). RGB triplets so Tailwind can apply alpha. */
+/* "Sectional" palette, after VFR aeronautical charts: day chart in :root, night chart in .dark.
+   RGB triplets so Tailwind can apply alpha. */
 :root {
-  --c-map: 212 218 224;
-  --c-surface: 255 255 255;
-  --c-fill: 118 118 128;
-  --c-label: 0 0 0;
-  --c-label2: 99 99 104;
-  --c-line: 60 60 67;
-  --c-accent: 0 122 255;
-  --c-plane: 58 58 60;
-  --c-ontime: 36 138 61;
-  --c-minor: 178 80 0;
-  --c-major: 215 0 21;
-  --c-early: 0 113 164;
+  --c-map: 214 230 227;
+  --c-surface: 246 247 242;
+  --c-fill: 23 42 70;
+  --c-label: 23 42 70;
+  --c-label2: 86 100 122;
+  --c-line: 23 42 70;
+  --c-accent: 168 22 111;
+  --c-airport: 26 93 166;
+  --c-plane: 23 42 70;
+  --c-ontime: 34 118 74;
+  --c-minor: 163 90 0;
+  --c-major: 179 38 30;
+  --c-early: 26 93 166;
 }
 
 .dark {
-  --c-map: 35 35 37;
-  --c-surface: 28 28 30;
-  --c-fill: 118 118 128;
-  --c-label: 255 255 255;
-  --c-label2: 152 152 159;
-  --c-line: 120 120 128;
-  --c-accent: 10 132 255;
-  --c-plane: 235 235 240;
-  --c-ontime: 48 209 88;
-  --c-minor: 255 159 10;
-  --c-major: 255 105 97;
-  --c-early: 100 210 255;
+  --c-map: 15 29 51;
+  --c-surface: 21 37 63;
+  --c-fill: 147 162 184;
+  --c-label: 228 235 243;
+  --c-label2: 147 162 184;
+  --c-line: 147 162 184;
+  --c-accent: 240 107 181;
+  --c-airport: 125 179 240;
+  --c-plane: 228 235 243;
+  --c-ontime: 76 195 138;
+  --c-minor: 242 167 59;
+  --c-major: 255 122 114;
+  --c-early: 125 179 240;
 }
 
 html,
@@ -42,7 +45,6 @@ body {
   background: rgb(var(--c-map));
   color: rgb(var(--c-label));
   overflow: hidden;
-  font-feature-settings: "cv11", "ss03";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
