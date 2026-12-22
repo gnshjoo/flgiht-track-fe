@@ -1,4 +1,5 @@
 import airlines from "./airlines.json";
+import type { Messages } from "./messages";
 import type { AircraftState, AirportPoint, FlightEndpoint, FlightSchedule } from "./types";
 
 // Delay buckets match Contrail's FlightStatus.punctuality.
@@ -41,20 +42,17 @@ export function delayTone(delay: number | null): Tone | null {
   return delay <= -5 ? "early" : "ontime";
 }
 
-export function delayLabel(delay: number): string {
-  if (Math.abs(delay) < 5) return "On time";
-  return `${duration(Math.abs(delay))} ${delay > 0 ? "late" : "early"}`;
+export function delayLabel(delay: number, t: Messages): string {
+  if (Math.abs(delay) < 5) return t.onTime;
+  const d = duration(Math.abs(delay), t);
+  return delay > 0 ? t.late(d) : t.early(d);
 }
 
-export function duration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h === 0 ? `${m}m` : m === 0 ? `${h}h` : `${h}h ${m}m`;
-}
+export const duration = (minutes: number, t: Messages) => t.duration(Math.floor(minutes / 60), minutes % 60);
 
-export function headline(s: FlightSchedule, now: number): { text: string; tone: Tone | null } {
-  if (s.status.startsWith("Canceled")) return { text: "Canceled", tone: "major" };
-  if (s.status === "Diverted") return { text: "Diverted", tone: "major" };
+export function headline(s: FlightSchedule, now: number, t: Messages): { text: string; tone: Tone | null } {
+  if (s.status.startsWith("Canceled")) return { text: t.canceled, tone: "major" };
+  if (s.status === "Diverted") return { text: t.diverted, tone: "major" };
 
   const departed = ["Departed", "EnRoute", "Approaching", "Arrived"].includes(s.status);
   const end = departed ? s.arrival : s.departure;
@@ -63,13 +61,13 @@ export function headline(s: FlightSchedule, now: number): { text: string; tone: 
   const left = best ? Math.round((Date.parse(best) - now) / MIN) : null;
   const what =
     s.status === "Arrived"
-      ? "Arrived"
+      ? t.arrived
       : left === null
-        ? departed ? "En route" : "Scheduled"
+        ? departed ? t.enRoute : t.scheduledStatus
         : left < 2
-          ? departed ? "Landing soon" : "Departing soon"
-          : `${departed ? "Lands" : "Departs"} in ${duration(left)}`;
-  return { text: delay === null ? what : `${what}, ${delayLabel(delay).toLowerCase()}`, tone: delayTone(delay) };
+          ? departed ? t.landingSoon : t.departingSoon
+          : (departed ? t.landsIn : t.departsIn)(duration(left, t));
+  return { text: delay === null ? what : t.withDelay(what, delayLabel(delay, t)), tone: delayTone(delay) };
 }
 
 type Point = Pick<AirportPoint, "lat" | "lng">;

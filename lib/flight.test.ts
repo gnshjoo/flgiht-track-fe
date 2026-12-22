@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { airlineOf, delayLabel, delayTone, headline, iataFlightNumber, routeProgress } from "./flight";
+import { messages } from "./messages";
 import type { FlightEndpoint, FlightSchedule } from "./types";
 
 const end = (scheduledTime: string | null, revisedTime: string | null = null) =>
@@ -13,17 +14,30 @@ const flight = (status: string) =>
     arrival: end("2026-12-18T05:00:00Z", "2026-12-18T04:50:00Z"),
   }) as FlightSchedule;
 const now = Date.parse("2026-12-18T03:20:00Z");
+const { en, ko } = messages;
 
 test("delay buckets", () => {
   assert.deepEqual([-5, -4, 14, 15, 45].map(delayTone), ["early", "ontime", "ontime", "minor", "major"]);
-  assert.equal(delayLabel(4), "On time");
-  assert.equal(delayLabel(61), "1h 1m late");
+  assert.equal(delayLabel(4, en), "On time");
+  assert.equal(delayLabel(61, en), "1h 1m late");
+  assert.equal(delayLabel(4, ko), "정시");
+  assert.equal(delayLabel(61, ko), "1시간 1분 지연");
+  assert.equal(delayLabel(-60, ko), "1시간 일찍");
 });
 
 test("headline follows the leg that matters", () => {
-  assert.deepEqual(headline(flight("EnRoute"), now), { text: "Lands in 1h 30m, 10m early", tone: "early" });
-  assert.deepEqual(headline(flight("Expected"), now), { text: "Departs in 11m, 31m late", tone: "minor" });
-  assert.equal(headline(flight("CanceledUncertain"), now).text, "Canceled");
+  assert.deepEqual(headline(flight("EnRoute"), now, en), { text: "Lands in 1h 30m, 10m early", tone: "early" });
+  assert.deepEqual(headline(flight("Expected"), now, en), { text: "Departs in 11m, 31m late", tone: "minor" });
+  assert.equal(headline(flight("CanceledUncertain"), now, en).text, "Canceled");
+});
+
+test("headline in Korean", () => {
+  assert.equal(headline(flight("EnRoute"), now, ko).text, "착륙까지 1시간 30분, 10분 일찍");
+  assert.equal(headline(flight("Expected"), now, ko).text, "출발까지 11분, 31분 지연");
+  assert.equal(headline(flight("EnRoute"), Date.parse("2026-12-18T04:49:00Z"), ko).text, "곧 착륙, 10분 일찍");
+  assert.equal(headline(flight("CanceledUncertain"), now, ko).text, "결항");
+  assert.equal(headline(flight("Diverted"), now, ko).text, "회항");
+  assert.equal(headline({ ...flight("Arrived"), arrival: end("2026-12-18T05:00:00Z") }, now, ko).text, "도착, 정시");
 });
 
 test("progress across the date line", () => {
