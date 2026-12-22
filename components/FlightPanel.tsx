@@ -169,9 +169,12 @@ function Stand({ title, end, extra: [extraLabel, extra, extraIcon] }: { title: s
         <Big k="Gate" v={end.gate} icon={GATE} />
       </dl>
       {extra && (
-        <p className="mt-2 flex items-center gap-1.5 text-[13px] text-label2">
-          <Icon d={extraIcon} />
-          {extraLabel} <span className="font-bold text-label">{extra}</span>
+        <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-label2">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <Icon d={extraIcon} />
+            {extraLabel}
+          </span>
+          <span className="whitespace-nowrap font-bold text-label">{extra}</span>
         </p>
       )}
     </div>
@@ -181,11 +184,11 @@ function Stand({ title, end, extra: [extraLabel, extra, extraIcon] }: { title: s
 function Big({ k, v, icon }: { k: string; v: string | null; icon?: string }) {
   return (
     <div>
-      <dt className="flex items-center gap-1 text-[12px] text-label2">
+      <dt className="flex items-center gap-1 whitespace-nowrap text-[12px] text-label2">
         {icon && <Icon d={icon} />}
         {k}
       </dt>
-      <dd className={`text-[36px] font-bold leading-10 tabular-nums ${!v ? "text-label2/50" : ""}`}>{v ?? "—"}</dd>
+      <dd className={`whitespace-nowrap text-[36px] font-bold leading-10 tabular-nums ${!v ? "text-label2/50" : ""}`}>{v ?? "—"}</dd>
     </div>
   );
 }

@@ -231,6 +231,22 @@ export default function TrackingMap({
     });
   }, [aircraft, selected]);
 
+  // Frame the first batch of planes once, so the opening view is the traffic rather than a fixed guess.
+  const framedRef = useRef(false);
+  useEffect(() => {
+    const L = LRef.current;
+    const map = mapRef.current;
+    if (framedRef.current || !L || !map || aircraft.length < 2 || selectedRef.current) return;
+    framedRef.current = true;
+    const isMobile = window.matchMedia("(max-width: 768px)").matches;
+    map.fitBounds(L.latLngBounds(aircraft.map((a) => L.latLng(a.latitude, a.longitude))), {
+      paddingTopLeft: [40, isMobile ? 100 : 90],
+      paddingBottomRight: [40, 80],
+      maxZoom: 8,
+      animate: true,
+    });
+  }, [aircraft]);
+
   useEffect(() => {
     const L = LRef.current;
     const layer = trackLayerRef.current;
