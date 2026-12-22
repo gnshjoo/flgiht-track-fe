@@ -168,15 +168,14 @@ function Stand({ title, end, extra: [extraLabel, extra, extraIcon] }: { title: s
         {end.terminal && <Big k="Terminal" v={end.terminal} />}
         <Big k="Gate" v={end.gate} icon={GATE} />
       </dl>
-      {extra && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-label2">
-          <span className="flex items-center gap-1.5 whitespace-nowrap">
-            <Icon d={extraIcon} />
-            {extraLabel}
-          </span>
-          <span className="whitespace-nowrap font-bold text-label">{extra}</span>
-        </p>
-      )}
+      {/* Always shown so a missing belt reads as "not announced", not as a broken panel. */}
+      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-label2">
+        <span className="flex items-center gap-1.5 whitespace-nowrap">
+          <Icon d={extraIcon} />
+          {extraLabel}
+        </span>
+        <span className={`whitespace-nowrap font-bold ${extra ? "text-label" : "text-label2/50"}`}>{extra ?? "—"}</span>
+      </p>
     </div>
   );
 }

@@ -139,18 +139,24 @@ summary:focus-visible {
 }
 .airport-label {
   position: absolute;
-  top: 19px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 50%;
+  left: 22px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
   white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgb(var(--c-surface));
+  border: 1px solid rgb(var(--c-airport) / 0.35);
   color: rgb(var(--c-airport));
   font-size: 13px;
-  font-weight: 700;
-  /* Paper halo keeps the code legible over terrain, as on a printed chart. */
-  text-shadow:
-    0 0 2px rgb(var(--c-surface)),
-    0 0 2px rgb(var(--c-surface)),
-    0 0 3px rgb(var(--c-surface));
+  line-height: 1.3;
+}
+.airport-label span {
+  color: rgb(var(--c-label2));
+  font-size: 12px;
 }
 .plane-tooltip {
   background: rgb(var(--c-surface)) !important;
@@ -193,8 +199,11 @@ summary:focus-visible {
 /* Logos are dark wordmarks on transparency, so they keep a white plate in both themes. */
 .zoom-max .plane-logo {
   display: block;
-  width: 80px;
-  height: 24px;
+  max-width: none; /* Tailwind's img max-width:100% would shrink it to the flight number's width */
+  box-sizing: content-box;
+  width: 84px;
+  height: 20px;
+  padding: 3px 5px;
   margin: 2px auto 3px;
   object-fit: contain;
   background: #fff;

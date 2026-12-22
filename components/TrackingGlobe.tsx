@@ -34,14 +34,22 @@ function planeIcon(L: L, heading: number | null, sel: boolean, isMobile: boolean
   });
 }
 
-function airportMarker(L: L, lat: number, lng: number, code: string) {
+// The badge sits on the airport and so hides the basemap's own city label; the chip names the place instead.
+function airportMarker(L: L, lat: number, lng: number, code: string, name: string | null | undefined) {
   const html = document.createElement("div");
-  const label = document.createElement("div");
   html.className = "airport-marker";
   html.innerHTML = AIRPORT_SVG;
-  label.className = "airport-label";
-  label.textContent = code;
-  html.append(label);
+  const chip = document.createElement("div");
+  chip.className = "airport-label";
+  const codeEl = document.createElement("b");
+  codeEl.textContent = code;
+  chip.append(codeEl);
+  if (name) {
+    const nameEl = document.createElement("span");
+    nameEl.textContent = name;
+    chip.append(nameEl);
+  }
+  html.append(chip);
   return L.marker([lat, lng], {
     icon: L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9], html }),
     interactive: false,
@@ -52,6 +60,38 @@ function airportMarker(L: L, lat: number, lng: number, code: string) {
 // Labels ride under every plane from this zoom; the logo joins at the map's max zoom.
 const LABEL_ZOOM = 7;
 
+// The logo service pads each mark differently inside its canvas; cropping to the opaque pixels lets
+// every logo fill the same plate.
+const trimmedLogos = new Map<string, string>();
+function trimLogo(img: HTMLImageElement, key: string): string | null {
+  const { naturalWidth: w, naturalHeight: h } = img;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !w || !h) return null;
+  ctx.drawImage(img, 0, 0);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] < 16) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return null;
+  const out = document.createElement("canvas");
+  out.width = x1 - x0 + 1;
+  out.height = y1 - y0 + 1;
+  out.getContext("2d")?.drawImage(canvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  const url = out.toDataURL();
+  trimmedLogos.set(key, url);
+  return url;
+}
+
 function planeLabel(ac: AircraftState): HTMLElement {
   const el = document.createElement("div");
   const airline = airlineOf(ac.callsign);
@@ -60,7 +100,17 @@ function planeLabel(ac: AircraftState): HTMLElement {
     logo.className = "plane-logo";
     logo.alt = "";
     logo.loading = "lazy"; // hidden below max zoom, so it is only fetched once it shows
-    logo.src = `https://pics.avs.io/160/48/${airline.iata}.png`;
+    const trimmed = trimmedLogos.get(airline.iata);
+    if (trimmed) {
+      logo.src = trimmed;
+    } else {
+      logo.crossOrigin = "anonymous";
+      logo.onload = () => {
+        const url = trimmedLogos.get(airline.iata) ?? trimLogo(logo, airline.iata);
+        if (url && logo.src !== url) logo.src = url;
+      };
+      logo.src = `https://pics.avs.io/320/96/${airline.iata}.png`;
+    }
     el.append(logo);
   }
   const number = document.createElement("b");
@@ -339,7 +389,7 @@ export default function TrackingMap({
           dashArray: "2 8",
         }).addTo(layer);
       }
-      airportMarker(L, dep.lat, depLng, route.departure ?? "").addTo(layer);
+      airportMarker(L, dep.lat, depLng, route.departure ?? "", route.schedule?.departure.airportName ?? dep.name).addTo(layer);
     }
     if (arr) {
       const from = line[line.length - 1] ?? tail;
@@ -350,7 +400,7 @@ export default function TrackingMap({
         opacity: 0.6,
         dashArray: "2 8",
       }).addTo(layer);
-      airportMarker(L, arr.lat, lng, route.arrival ?? "").addTo(layer);
+      airportMarker(L, arr.lat, lng, route.arrival ?? "", route.schedule?.arrival.airportName ?? arr.name).addTo(layer);
     }
   }, [route, selected?.latitude, selected?.longitude]);
 
