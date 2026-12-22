@@ -11,6 +11,7 @@ import {
   fetchAirport,
 } from "@/lib/api";
 import ThemeToggle from "@/components/ThemeToggle";
+import LanguageToggle from "@/components/LanguageToggle";
 import FirstLoadOverlay from "@/components/FirstLoadOverlay";
 import FlightPanel from "@/components/FlightPanel";
 
@@ -230,6 +231,7 @@ export default function TrackingPage() {
             </button>
           )}
         </form>
+        <LanguageToggle />
         <ThemeToggle />
       </div>
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { B612 } from "next/font/google";
 import { ThemeProvider } from "@/lib/theme-context";
+import { LanguageProvider } from "@/lib/i18n-context";
 import "./globals.css";
 
 // Airbus's cockpit-display face: the subject's own typeface.
@@ -23,9 +24,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning className={b612.variable}>
+    <html lang="ko" suppressHydrationWarning className={b612.variable}>
       <body className="min-h-screen font-sans">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <LanguageProvider>{children}</LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

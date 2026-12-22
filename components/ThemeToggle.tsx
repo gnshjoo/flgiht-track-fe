@@ -1,15 +1,17 @@
 "use client";
 
 import { useTheme } from "@/lib/theme-context";
+import { useI18n } from "@/lib/i18n-context";
 
 export default function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
 
   return (
     <button
       onClick={toggleTheme}
       className="shrink-0 w-11 h-11 grid place-items-center rounded-[8px] text-label2 hover:bg-fill/10 transition-colors"
-      aria-label="Toggle theme"
+      aria-label={t.toggleTheme}
     >
       {theme === "dark" ? (
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
