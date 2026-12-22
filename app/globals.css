@@ -166,6 +166,40 @@ summary:focus-visible {
 .plane-tooltip::before {
   display: none !important;
 }
+.plane-tooltip {
+  display: none;
+  text-align: center;
+  line-height: 1.25 !important;
+}
+.zoom-labels .plane-tooltip,
+.plane-tooltip.is-hover {
+  display: block;
+}
+.zoom-labels .plane-tooltip.is-culled:not(.is-hover) {
+  visibility: hidden;
+}
+.plane-tooltip b {
+  display: block;
+}
+.plane-airline {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: rgb(var(--c-label2));
+}
+.plane-logo {
+  display: none;
+}
+/* Logos are dark wordmarks on transparency, so they keep a white plate in both themes. */
+.zoom-max .plane-logo {
+  display: block;
+  width: 80px;
+  height: 24px;
+  margin: 2px auto 3px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 3px;
+}
 
 /* ---------- animations ---------- */
 @keyframes slide-in {

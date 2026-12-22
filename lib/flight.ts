@@ -1,3 +1,4 @@
+import airlines from "./airlines.json";
 import type { AircraftState, AirportPoint, FlightEndpoint, FlightSchedule } from "./types";
 
 // Delay buckets match Contrail's FlightStatus.punctuality.
@@ -5,8 +6,25 @@ export type Tone = "ontime" | "minor" | "major" | "early";
 
 const MIN = 60_000;
 
+const AIRLINES = airlines as unknown as Record<string, [iata: string, name: string]>;
+const CALLSIGN = /^([A-Z]{3})0*([1-9]\d{0,3})$/;
+
+/** Airline behind an ICAO callsign prefix (KAL892 → Korean Air, KE). */
+export function airlineOf(callsign: string | null | undefined): { iata: string; name: string } | null {
+  const hit = AIRLINES[callsign?.trim().slice(0, 3).toUpperCase() ?? ""];
+  return hit ? { iata: hit[0], name: hit[1] } : null;
+}
+
+/** KAL053 → KE53. Callsigns with letters after the number (BAW12X) are not flight numbers. */
+export function iataFlightNumber(callsign: string | null | undefined): string | null {
+  const m = CALLSIGN.exec(callsign?.trim().toUpperCase() ?? "");
+  const airline = m && AIRLINES[m[1]];
+  return airline ? airline[0] + m[2] : null;
+}
+
 /** IATA flight number (KE123) when known; charters and private flights only have a callsign. */
-export const flightLabel = (ac: AircraftState) => ac.flightNumber || ac.callsign?.trim() || ac.icao24.toUpperCase();
+export const flightLabel = (ac: AircraftState) =>
+  ac.flightNumber || iataFlightNumber(ac.callsign) || ac.callsign?.trim() || ac.icao24.toUpperCase();
 
 export const bestTime = (e: FlightEndpoint) => e.runwayTime ?? e.revisedTime ?? e.scheduledTime;
 

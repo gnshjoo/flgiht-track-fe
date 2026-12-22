@@ -3,7 +3,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import type { DivIcon, Map as LeafletMap, LayerGroup, Marker, TileLayer } from "leaflet";
 import { AircraftState, Bounds, Route } from "@/lib/types";
-import { flightLabel } from "@/lib/flight";
+import { airlineOf, flightLabel } from "@/lib/flight";
 import { PLANE_PATH } from "@/lib/plane";
 import { useTheme } from "@/lib/theme-context";
 import { trackLine, unwrapLng } from "@/lib/track";
@@ -49,6 +49,49 @@ function airportMarker(L: L, lat: number, lng: number, code: string) {
   });
 }
 
+// Labels ride under every plane from this zoom; the logo joins at the map's max zoom.
+const LABEL_ZOOM = 7;
+
+function planeLabel(ac: AircraftState): HTMLElement {
+  const el = document.createElement("div");
+  const airline = airlineOf(ac.callsign);
+  if (airline) {
+    const logo = document.createElement("img");
+    logo.className = "plane-logo";
+    logo.alt = "";
+    logo.loading = "lazy"; // hidden below max zoom, so it is only fetched once it shows
+    logo.src = `https://pics.avs.io/160/48/${airline.iata}.png`;
+    el.append(logo);
+  }
+  const number = document.createElement("b");
+  number.textContent = flightLabel(ac);
+  el.append(number);
+  if (airline) {
+    const name = document.createElement("span");
+    name.className = "plane-airline";
+    name.textContent = airline.name;
+    el.append(name);
+  }
+  return el;
+}
+
+// Greedy placement: a label that would overlap one already shown is hidden, so dense airspace stays readable.
+function declutterLabels(container: HTMLElement) {
+  const labels = Array.from(container.querySelectorAll<HTMLElement>(".plane-tooltip"));
+  labels.forEach((el) => el.classList.remove("is-culled"));
+  if (!container.classList.contains("zoom-labels")) return;
+  const placed: DOMRect[] = [];
+  for (const el of labels) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) continue;
+    if (placed.some((p) => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top)) {
+      el.classList.add("is-culled");
+    } else {
+      placed.push(r);
+    }
+  }
+}
+
 interface Props {
   aircraft: AircraftState[];
   selected: AircraftState | null;
@@ -82,7 +125,7 @@ export default function TrackingMap({
   selectedRef.current = selected;
   const aircraftRef = useRef(aircraft);
   aircraftRef.current = aircraft;
-  const markersRef = useRef(new Map<string, { marker: Marker; key: string }>());
+  const markersRef = useRef(new Map<string, { marker: Marker; key: string; labelKey: string }>());
 
   // Emit current bounds
   const emitBounds = useCallback(() => {
@@ -146,6 +189,15 @@ export default function TrackingMap({
 
       mapRef.current = map;
 
+      const syncZoomClasses = () => {
+        const z = map.getZoom();
+        map.getContainer().classList.toggle("zoom-labels", z >= LABEL_ZOOM);
+        map.getContainer().classList.toggle("zoom-max", z >= map.getMaxZoom());
+      };
+      map.on("zoomend", syncZoomClasses);
+      syncZoomClasses();
+      map.on("zoomend moveend", () => declutterLabels(map.getContainer()));
+
       map.whenReady(emitBounds);
 
       let moveTimer: ReturnType<typeof setTimeout>;
@@ -180,7 +232,7 @@ export default function TrackingMap({
       visibleIds.add(ac.icao24);
       const sel = ac.icao24 === selected?.icao24;
       const key = `${ac.heading ?? 0}|${sel}|${isMobile}`;
-      const label = flightLabel(ac);
+      const labelKey = `${flightLabel(ac)}|${ac.callsign}`;
       const entry = markers.get(ac.icao24);
 
       if (!entry) {
@@ -189,13 +241,15 @@ export default function TrackingMap({
           icon,
           zIndexOffset: sel ? 1000 : 0,
         });
-        if (!isMobile) {
-          marker.bindTooltip(label, {
-            direction: "top",
-            offset: L.point(0, -iconBox(sel, isMobile) / 2),
-            className: "plane-tooltip",
-          });
-        }
+        marker.bindTooltip(planeLabel(ac), {
+          permanent: true,
+          direction: "bottom",
+          offset: L.point(0, iconBox(sel, isMobile) / 2),
+          className: "plane-tooltip",
+        });
+        // Below LABEL_ZOOM the label is hidden by CSS; hovering reveals it.
+        marker.on("mouseover", () => marker.getTooltip()?.getElement()?.classList.add("is-hover"));
+        marker.on("mouseout", () => marker.getTooltip()?.getElement()?.classList.remove("is-hover"));
         marker.on("click", () => {
           // 이미 선택된 비행기를 다시 클릭하면 선택 해제
           if (selectedRef.current?.icao24 === ac.icao24) {
@@ -206,7 +260,7 @@ export default function TrackingMap({
           }
         });
         marker.addTo(layer);
-        markers.set(ac.icao24, { marker, key });
+        markers.set(ac.icao24, { marker, key, labelKey });
         continue;
       }
 
@@ -217,10 +271,13 @@ export default function TrackingMap({
         marker.setIcon(icon);
         marker.setZIndexOffset(sel ? 1000 : 0);
         const tooltip = marker.getTooltip();
-        if (tooltip) tooltip.options.offset = L.point(0, -iconBox(sel, isMobile) / 2);
+        if (tooltip) tooltip.options.offset = L.point(0, iconBox(sel, isMobile) / 2);
         entry.key = key;
       }
-      if (marker.getTooltip()?.getContent() !== label) marker.setTooltipContent(label);
+      if (entry.labelKey !== labelKey) {
+        marker.setTooltipContent(planeLabel(ac));
+        entry.labelKey = labelKey;
+      }
     }
 
     markers.forEach(({ marker }, id) => {
@@ -228,6 +285,8 @@ export default function TrackingMap({
       layer.removeLayer(marker);
       markers.delete(id);
     });
+    const map = mapRef.current;
+    if (map) requestAnimationFrame(() => declutterLabels(map.getContainer()));
   }, [aircraft, selected]);
 
   // Frame the first batch of planes once, so the opening view is the traffic rather than a fixed guess.
@@ -270,7 +329,17 @@ export default function TrackingMap({
     const { departureAirport: dep, arrivalAirport: arr } = route;
     if (dep) {
       const first = line[0] ?? tail;
-      airportMarker(L, dep.lat, unwrapLng(dep.lng, first.lng), route.departure ?? "").addTo(layer);
+      const depLng = unwrapLng(dep.lng, first.lng);
+      // Receivers often pick a flight up after take-off; dash the unseen stretch from the airport.
+      if (line.length) {
+        L.polyline([L.latLng(dep.lat, depLng), L.latLng(first.lat, first.lng)], {
+          className: "route-line",
+          weight: 2.5,
+          opacity: 0.6,
+          dashArray: "2 8",
+        }).addTo(layer);
+      }
+      airportMarker(L, dep.lat, depLng, route.departure ?? "").addTo(layer);
     }
     if (arr) {
       const from = line[line.length - 1] ?? tail;
@@ -302,6 +371,7 @@ export default function TrackingMap({
     if (arr) points.push(L.latLng(arr.lat, unwrapLng(arr.lng, ends[ends.length - 1].lng)));
     if (points.length < 2) return;
 
+    if (!savedViewRef.current) savedViewRef.current = { center: map.getCenter(), zoom: map.getZoom() };
     isFlyingRef.current = true;
     const isMobileFly = window.matchMedia("(max-width: 768px)").matches;
     // Account for fixed overlays: desktop left panel (~360px) + top bar (~60px);
@@ -314,6 +384,21 @@ export default function TrackingMap({
     });
     setTimeout(() => { isFlyingRef.current = false; }, 1200);
   }, [route]);
+
+  // Closing a flight returns to the view the user had before it, then reloads the planes there.
+  const savedViewRef = useRef<{ center: import("leaflet").LatLng; zoom: number } | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    const saved = savedViewRef.current;
+    if (route || !map || !saved) return;
+    savedViewRef.current = null;
+    isFlyingRef.current = true;
+    map.flyTo(saved.center, saved.zoom, { duration: 1 });
+    map.once("moveend", () => {
+      isFlyingRef.current = false;
+      emitBounds();
+    });
+  }, [route, emitBounds]);
 
   return (
     <div

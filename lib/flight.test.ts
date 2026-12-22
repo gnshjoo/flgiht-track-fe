@@ -1,7 +1,7 @@
 // bun test lib/flight.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { delayLabel, delayTone, headline, routeProgress } from "./flight";
+import { airlineOf, delayLabel, delayTone, headline, iataFlightNumber, routeProgress } from "./flight";
 import type { FlightEndpoint, FlightSchedule } from "./types";
 
 const end = (scheduledTime: string | null, revisedTime: string | null = null) =>
@@ -30,4 +30,12 @@ test("progress across the date line", () => {
   const p = routeProgress({ lat: 0, lng: 170 }, { lat: 0, lng: 180 }, { lat: 0, lng: -170 });
   assert.ok(Math.abs(p!.fraction! - 0.5) < 1e-9);
   assert.equal(routeProgress(null, { lat: 0, lng: 0 }, null), null);
+});
+
+test("callsigns become IATA flight numbers", () => {
+  assert.equal(iataFlightNumber("KAL053 "), "KE53");
+  assert.equal(iataFlightNumber("AAR8231"), "OZ8231");
+  assert.equal(iataFlightNumber("BAW12X"), null);
+  assert.equal(iataFlightNumber("N123AB"), null);
+  assert.deepEqual(airlineOf("JNA842"), { iata: "LJ", name: "Jin Air" });
 });
