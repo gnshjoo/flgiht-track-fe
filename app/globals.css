@@ -110,12 +110,6 @@ summary:focus-visible {
   fill: rgb(var(--c-accent));
   stroke-width: 2;
 }
-.plane-halo {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1.5px solid rgb(var(--c-accent));
-}
 
 .route-line {
   stroke: rgb(var(--c-accent));

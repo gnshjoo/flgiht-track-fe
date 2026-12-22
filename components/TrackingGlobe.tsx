@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback } from "react";
 import type { DivIcon, Map as LeafletMap, LayerGroup, Marker, TileLayer } from "leaflet";
 import { AircraftState, Bounds, Route } from "@/lib/types";
 import { airlineOf, flightLabel } from "@/lib/flight";
-import { PLANE_PATH } from "@/lib/plane";
+import { PLANE_PATH, SHAPES, aircraftKind } from "@/lib/plane";
 import { useTheme } from "@/lib/theme-context";
 import { trackLine, unwrapLng } from "@/lib/track";
 
@@ -22,15 +22,16 @@ const labelUrl = (theme: string) =>
 const AIRPORT_SVG = `<svg class="airport-symbol" width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="1" width="16" height="16" rx="4"/><path transform="translate(3 3) scale(0.375) rotate(45 16 16)" d="${PLANE_PATH}"/></svg>`;
 
 // Colours come from CSS classes so markers and lines follow the theme without being redrawn.
-function planeIcon(L: L, heading: number | null, sel: boolean, isMobile: boolean): DivIcon {
-  const sz = glyphSize(sel, isMobile);
+function planeIcon(L: L, ac: AircraftState, sel: boolean, isMobile: boolean): DivIcon {
+  const shape = SHAPES[aircraftKind(ac.typeCode)];
+  const sz = Math.round(glyphSize(sel, isMobile) * shape.scale);
   const total = iconBox(sel, isMobile);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="plane ${sel ? "plane-selected" : ""}" width="${sz}" height="${sz}" viewBox="0 0 32 32" style="transform:rotate(${heading ?? 0}deg)"><path d="${PLANE_PATH}"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="plane ${sel ? "plane-selected" : ""}" width="${sz}" height="${sz}" viewBox="0 0 32 32" style="transform:rotate(${ac.heading ?? 0}deg)"><path d="${shape.path}"/></svg>`;
   return L.divIcon({
     className: "",
     iconSize: [total, total],
     iconAnchor: [total / 2, total / 2],
-    html: `<div class="${sel ? "plane-halo" : "grid place-items-center"}" style="width:${total}px;height:${total}px">${svg}</div>`,
+    html: `<div class="grid place-items-center" style="width:${total}px;height:${total}px">${svg}</div>`,
   });
 }
 
@@ -281,12 +282,12 @@ export default function TrackingMap({
     for (const ac of visible) {
       visibleIds.add(ac.icao24);
       const sel = ac.icao24 === selected?.icao24;
-      const key = `${ac.heading ?? 0}|${sel}|${isMobile}`;
+      const key = `${ac.heading ?? 0}|${ac.typeCode}|${sel}|${isMobile}`;
       const labelKey = `${flightLabel(ac)}|${ac.callsign}`;
       const entry = markers.get(ac.icao24);
 
       if (!entry) {
-        const icon = planeIcon(L, ac.heading, sel, isMobile);
+        const icon = planeIcon(L, ac, sel, isMobile);
         const marker = L.marker([ac.latitude, ac.longitude], {
           icon,
           zIndexOffset: sel ? 1000 : 0,
@@ -317,7 +318,7 @@ export default function TrackingMap({
       const { marker } = entry;
       marker.setLatLng([ac.latitude, ac.longitude]);
       if (entry.key !== key) {
-        const icon = planeIcon(L, ac.heading, sel, isMobile);
+        const icon = planeIcon(L, ac, sel, isMobile);
         marker.setIcon(icon);
         marker.setZIndexOffset(sel ? 1000 : 0);
         const tooltip = marker.getTooltip();

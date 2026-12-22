@@ -16,6 +16,7 @@ export interface AircraftState {
   heading: number | null;
   verticalRate: number | null;
   flightNumber?: string | null;
+  typeCode?: string | null;
 }
 
 export interface AircraftResponse {
