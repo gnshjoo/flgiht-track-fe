@@ -96,7 +96,7 @@ summary:focus-visible {
   filter: saturate(0.7) contrast(0.95);
 }
 .dark .terrain-tiles {
-  filter: invert(1) hue-rotate(185deg) saturate(0.7) brightness(0.8) contrast(1.1);
+  filter: grayscale(1) invert(1) brightness(1.35) contrast(0.75) sepia(1) hue-rotate(180deg) saturate(2.5) brightness(0.55);
 }
 
 .plane {
