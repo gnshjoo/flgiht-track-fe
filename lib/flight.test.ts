@@ -21,8 +21,8 @@ test("delay buckets", () => {
 });
 
 test("headline follows the leg that matters", () => {
-  assert.deepEqual(headline(flight("EnRoute"), now), { text: "Lands in 1h 30m · 10m early", tone: "early" });
-  assert.deepEqual(headline(flight("Expected"), now), { text: "Departs in 11m · 31m late", tone: "minor" });
+  assert.deepEqual(headline(flight("EnRoute"), now), { text: "Lands in 1h 30m, 10m early", tone: "early" });
+  assert.deepEqual(headline(flight("Expected"), now), { text: "Departs in 11m, 31m late", tone: "minor" });
   assert.equal(headline(flight("CanceledUncertain"), now).text, "Canceled");
 });
 

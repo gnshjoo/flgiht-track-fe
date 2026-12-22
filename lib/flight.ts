@@ -51,7 +51,7 @@ export function headline(s: FlightSchedule, now: number): { text: string; tone: 
         : left < 2
           ? departed ? "Landing soon" : "Departing soon"
           : `${departed ? "Lands" : "Departs"} in ${duration(left)}`;
-  return { text: delay === null ? what : `${what} · ${delayLabel(delay)}`, tone: delayTone(delay) };
+  return { text: delay === null ? what : `${what}, ${delayLabel(delay)}`, tone: delayTone(delay) };
 }
 
 type Point = Pick<AirportPoint, "lat" | "lng">;
