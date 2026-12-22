@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
-import type { DivIcon, Map as LeafletMap, LayerGroup, Marker, TileLayer } from "leaflet";
+import type { DivIcon, Map as LeafletMap, LayerGroup, Marker } from "leaflet";
 import { AircraftState, Bounds, Route } from "@/lib/types";
 import { airlineOf, flightLabel } from "@/lib/flight";
 import { PLANE_PATH, SHAPES, aircraftKind } from "@/lib/plane";
-import { useTheme } from "@/lib/theme-context";
 import { trackLine, unwrapLng } from "@/lib/track";
 
 type L = typeof import("leaflet");
@@ -14,9 +13,8 @@ const glyphSize = (sel: boolean, isMobile: boolean) => (sel ? 28 : isMobile ? 26
 const iconBox = (sel: boolean, isMobile: boolean) =>
   glyphSize(sel, isMobile) + (sel || isMobile ? 12 : 0);
 
-const TERRAIN_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}";
-const labelUrl = (theme: string) =>
-  `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${theme === "dark" ? "Dark" : "Light"}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`;
+const IMAGERY_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const PLACES_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 
 // Airport badge: a plane on a blue tile, the pictogram airport signage uses.
 const AIRPORT_SVG = `<svg class="airport-symbol" width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="1" width="16" height="16" rx="4"/><path transform="translate(3 3) scale(0.375) rotate(45 16 16)" d="${PLANE_PATH}"/></svg>`;
@@ -60,6 +58,7 @@ function airportMarker(L: L, lat: number, lng: number, code: string, name: strin
 
 // Labels ride under every plane from this zoom; the logo joins at the map's max zoom.
 const LABEL_ZOOM = 7;
+const LOGO_ZOOM = 9;
 
 // The logo service pads each mark differently inside its canvas; cropping to the opaque pixels lets
 // every logo fill the same plate.
@@ -158,15 +157,11 @@ export default function TrackingMap({
   onSelectAircraft,
   onBoundsChange,
 }: Props) {
-  const { theme } = useTheme();
-  const themeRef = useRef(theme);
-  themeRef.current = theme;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const LRef = useRef<typeof import("leaflet") | null>(null);
   const planeLayerRef = useRef<LayerGroup | null>(null);
   const trackLayerRef = useRef<LayerGroup | null>(null);
-  const labelLayerRef = useRef<TileLayer | null>(null);
   const onSelectRef = useRef(onSelectAircraft);
   onSelectRef.current = onSelectAircraft;
   const onBoundsRef = useRef(onBoundsChange);
@@ -221,19 +216,17 @@ export default function TrackingMap({
         center: [36, 128],
         zoom: 5,
         minZoom: 3,
-        // Esri terrain tiles stop at zoom 9 outside the US; past it they read "Map data not yet available".
-        maxZoom: 9,
+        maxZoom: 18,
         zoomControl: false,
         worldCopyJump: true,
       });
 
-      // Esri needs no API key. One terrain base for both themes; CSS filters it into the night chart.
-      L.tileLayer(TERRAIN_URL, {
-        className: "terrain-tiles",
-        maxNativeZoom: 9,
-        attribution: "Esri, USGS, NOAA, HERE, Garmin, OpenStreetMap contributors",
+      // Esri needs no API key. One photo base for both themes; CSS dims it at night.
+      L.tileLayer(IMAGERY_URL, {
+        className: "imagery-tiles",
+        attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
       }).addTo(map);
-      labelLayerRef.current = L.tileLayer(labelUrl(themeRef.current)).addTo(map);
+      L.tileLayer(PLACES_URL).addTo(map);
 
       planeLayerRef.current = L.layerGroup().addTo(map);
       trackLayerRef.current = L.layerGroup().addTo(map);
@@ -243,7 +236,7 @@ export default function TrackingMap({
       const syncZoomClasses = () => {
         const z = map.getZoom();
         map.getContainer().classList.toggle("zoom-labels", z >= LABEL_ZOOM);
-        map.getContainer().classList.toggle("zoom-max", z >= map.getMaxZoom());
+        map.getContainer().classList.toggle("zoom-max", z >= LOGO_ZOOM);
       };
       map.on("zoomend", syncZoomClasses);
       syncZoomClasses();
@@ -263,10 +256,6 @@ export default function TrackingMap({
       cancelled = true;
     };
   }, [emitBounds]);
-
-  useEffect(() => {
-    labelLayerRef.current?.setUrl(labelUrl(theme));
-  }, [theme]);
 
   useEffect(() => {
     const L = LRef.current;

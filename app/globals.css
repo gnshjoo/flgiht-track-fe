@@ -93,11 +93,11 @@ summary:focus-visible {
   color: rgb(var(--c-label2)) !important;
 }
 
-.terrain-tiles {
-  filter: saturate(0.35) contrast(0.95);
+.imagery-tiles {
+  filter: saturate(0.85) brightness(0.92);
 }
-.dark .terrain-tiles {
-  filter: grayscale(1) invert(1) brightness(1.35) contrast(0.75) sepia(1) hue-rotate(180deg) saturate(1.6) brightness(0.55);
+.dark .imagery-tiles {
+  filter: saturate(0.7) brightness(0.6);
 }
 
 .plane {
