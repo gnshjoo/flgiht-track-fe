@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 /* "Sectional" palette, after VFR aeronautical charts: day chart in :root, night chart in .dark.
+   Accent is international orange; minor delays sit on gold so the two never read as one.
    RGB triplets so Tailwind can apply alpha. */
 :root {
   --c-map: 214 230 227;
@@ -11,11 +12,11 @@
   --c-label: 23 42 70;
   --c-label2: 86 100 122;
   --c-line: 23 42 70;
-  --c-accent: 140 52 104;
+  --c-accent: 206 74 18;
   --c-airport: 26 93 166;
   --c-plane: 23 42 70;
   --c-ontime: 34 118 74;
-  --c-minor: 163 90 0;
+  --c-minor: 133 98 0;
   --c-major: 179 38 30;
   --c-early: 26 93 166;
 }
@@ -27,11 +28,11 @@
   --c-label: 228 235 243;
   --c-label2: 147 162 184;
   --c-line: 147 162 184;
-  --c-accent: 214 138 182;
+  --c-accent: 255 140 82;
   --c-airport: 125 179 240;
   --c-plane: 228 235 243;
   --c-ontime: 76 195 138;
-  --c-minor: 242 167 59;
+  --c-minor: 242 201 76;
   --c-major: 255 122 114;
   --c-early: 125 179 240;
 }
