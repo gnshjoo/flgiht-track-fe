@@ -18,9 +18,8 @@ const TERRAIN_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_
 const labelUrl = (theme: string) =>
   `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${theme === "dark" ? "Dark" : "Light"}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`;
 
-// Chart airport symbol: ring with a runway bar through it.
-const AIRPORT_SVG =
-  '<svg class="airport-symbol" width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5"/><path d="M3.5 10.5 10.5 3.5"/></svg>';
+// Airport badge: a plane on a blue tile, the pictogram airport signage uses.
+const AIRPORT_SVG = `<svg class="airport-symbol" width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="1" width="16" height="16" rx="4"/><path transform="translate(3 3) scale(0.375) rotate(45 16 16)" d="${PLANE_PATH}"/></svg>`;
 
 // Colours come from CSS classes so markers and lines follow the theme without being redrawn.
 function planeIcon(L: L, heading: number | null, sel: boolean, isMobile: boolean): DivIcon {
@@ -44,7 +43,7 @@ function airportMarker(L: L, lat: number, lng: number, code: string) {
   label.textContent = code;
   html.append(label);
   return L.marker([lat, lng], {
-    icon: L.divIcon({ className: "", iconSize: [14, 14], iconAnchor: [7, 7], html }),
+    icon: L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9], html }),
     interactive: false,
     zIndexOffset: 900,
   });

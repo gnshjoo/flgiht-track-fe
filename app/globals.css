@@ -123,18 +123,23 @@ summary:focus-visible {
 
 .airport-marker {
   position: relative;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
 }
 .airport-symbol {
   display: block;
+}
+.airport-symbol rect {
+  fill: rgb(var(--c-airport));
+  stroke: rgb(var(--c-surface));
+  stroke-width: 1.5;
+}
+.airport-symbol path {
   fill: rgb(var(--c-surface));
-  stroke: rgb(var(--c-airport));
-  stroke-width: 2;
 }
 .airport-label {
   position: absolute;
-  top: 15px;
+  top: 19px;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
