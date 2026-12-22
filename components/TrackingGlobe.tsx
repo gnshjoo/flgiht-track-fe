@@ -14,11 +14,13 @@ const glyphSize = (sel: boolean, isMobile: boolean) => (sel ? 28 : isMobile ? 26
 const iconBox = (sel: boolean, isMobile: boolean) =>
   glyphSize(sel, isMobile) + (sel || isMobile ? 12 : 0);
 
-const TILE_ROOT = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
-const tileUrls = (theme: string) => {
-  const tone = theme === "dark" ? "Dark" : "Light";
-  return ["Base", "Reference"].map((l) => `${TILE_ROOT}/World_${tone}_Gray_${l}/MapServer/tile/{z}/{y}/{x}`);
-};
+const TERRAIN_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}";
+const labelUrl = (theme: string) =>
+  `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${theme === "dark" ? "Dark" : "Light"}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`;
+
+// Chart airport symbol: ring with a runway bar through it.
+const AIRPORT_SVG =
+  '<svg class="airport-symbol" width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5"/><path d="M3.5 10.5 10.5 3.5"/></svg>';
 
 // Colours come from CSS classes so markers and lines follow the theme without being redrawn.
 function planeIcon(L: L, heading: number | null, sel: boolean, isMobile: boolean): DivIcon {
@@ -36,12 +38,13 @@ function planeIcon(L: L, heading: number | null, sel: boolean, isMobile: boolean
 function airportMarker(L: L, lat: number, lng: number, code: string) {
   const html = document.createElement("div");
   const label = document.createElement("div");
-  html.className = "airport-dot";
+  html.className = "airport-marker";
+  html.innerHTML = AIRPORT_SVG;
   label.className = "airport-label";
   label.textContent = code;
   html.append(label);
   return L.marker([lat, lng], {
-    icon: L.divIcon({ className: "", iconSize: [12, 12], iconAnchor: [6, 6], html }),
+    icon: L.divIcon({ className: "", iconSize: [14, 14], iconAnchor: [7, 7], html }),
     interactive: false,
     zIndexOffset: 900,
   });
@@ -70,7 +73,6 @@ export default function TrackingMap({
   const LRef = useRef<typeof import("leaflet") | null>(null);
   const planeLayerRef = useRef<LayerGroup | null>(null);
   const trackLayerRef = useRef<LayerGroup | null>(null);
-  const tileLayerRef = useRef<TileLayer | null>(null);
   const labelLayerRef = useRef<TileLayer | null>(null);
   const onSelectRef = useRef(onSelectAircraft);
   onSelectRef.current = onSelectAircraft;
@@ -131,10 +133,13 @@ export default function TrackingMap({
         worldCopyJump: true,
       });
 
-      // Esri Canvas needs no API key and has a light and a dark variant
-      const [base, labels] = tileUrls(themeRef.current);
-      tileLayerRef.current = L.tileLayer(base, { attribution: "Esri, HERE, Garmin, OpenStreetMap contributors" }).addTo(map);
-      labelLayerRef.current = L.tileLayer(labels).addTo(map);
+      // Esri needs no API key. One terrain base for both themes; CSS filters it into the night chart.
+      L.tileLayer(TERRAIN_URL, {
+        className: "terrain-tiles",
+        maxNativeZoom: 13,
+        attribution: "Esri, USGS, NOAA, HERE, Garmin, OpenStreetMap contributors",
+      }).addTo(map);
+      labelLayerRef.current = L.tileLayer(labelUrl(themeRef.current)).addTo(map);
 
       planeLayerRef.current = L.layerGroup().addTo(map);
       trackLayerRef.current = L.layerGroup().addTo(map);
@@ -157,9 +162,7 @@ export default function TrackingMap({
   }, [emitBounds]);
 
   useEffect(() => {
-    const [base, labels] = tileUrls(theme);
-    tileLayerRef.current?.setUrl(base);
-    labelLayerRef.current?.setUrl(labels);
+    labelLayerRef.current?.setUrl(labelUrl(theme));
   }, [theme]);
 
   useEffect(() => {
