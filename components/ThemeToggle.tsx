@@ -8,7 +8,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="shrink-0 w-10 h-10 grid place-items-center rounded-full text-label2 hover:bg-fill/15 transition-colors"
+      className="shrink-0 w-11 h-11 grid place-items-center rounded-[8px] text-label2 hover:bg-fill/10 transition-colors"
       aria-label="Toggle theme"
     >
       {theme === "dark" ? (

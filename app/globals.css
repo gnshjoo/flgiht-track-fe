@@ -50,9 +50,15 @@ body {
 }
 
 @layer components {
-  .glass {
-    @apply bg-surface/90 backdrop-blur-xl border border-line/20 shadow-[0_8px_30px_rgba(0,0,0,0.14)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)];
+  .panel {
+    @apply bg-surface border border-line/15 shadow-[0_1px_2px_rgb(0_0_0/0.12)];
   }
+}
+
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid rgb(var(--c-accent));
+  outline-offset: 2px;
 }
 
 /* ---------- scrollbar ---------- */

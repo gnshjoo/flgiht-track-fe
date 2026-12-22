@@ -27,7 +27,7 @@ export default function FirstLoadOverlay({ feed, onRetry }: Props) {
     <div className="absolute inset-0 z-[950] flex items-center justify-center bg-map/60 px-4">
       <div
         role={feed.status === "down" ? "alert" : "status"}
-        className="w-full max-w-sm glass rounded-[20px] px-6 py-7 text-center"
+        className="panel w-full max-w-sm rounded-[14px] px-6 py-7 text-center"
       >
         <div className={`mx-auto h-10 w-10 text-accent ${feed.status === "waking" ? "animate-pulse" : ""}`}>
           <svg viewBox="0 0 32 32" fill="currentColor">
@@ -36,7 +36,7 @@ export default function FirstLoadOverlay({ feed, onRetry }: Props) {
         </div>
         {feed.status === "waking" ? (
           <>
-            <p className="mt-4 text-[17px] font-semibold">
+            <p className="mt-4 text-[17px] font-bold">
               Connecting to live flight data…
             </p>
             {elapsed >= SLOW_AFTER_S && (
@@ -52,13 +52,13 @@ export default function FirstLoadOverlay({ feed, onRetry }: Props) {
           </>
         ) : (
           <>
-            <p className="mt-4 text-[17px] font-semibold">
+            <p className="mt-4 text-[17px] font-bold">
               Couldn&apos;t reach flight data
             </p>
             <p className="mt-2 text-[13px] text-label2">{feed.message}</p>
             <button
               onClick={onRetry}
-              className="mt-5 min-h-[44px] w-full rounded-full bg-accent px-6 text-[16px] font-semibold text-white transition-opacity hover:opacity-90"
+              className="mt-5 min-h-[44px] w-full rounded-[8px] bg-accent px-6 text-[16px] font-bold text-white dark:text-map transition-opacity hover:opacity-90"
             >
               Retry
             </button>

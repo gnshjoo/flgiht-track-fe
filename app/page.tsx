@@ -174,7 +174,7 @@ export default function TrackingPage() {
       />
 
       {/* Search bar */}
-      <div className="glass absolute top-3 md:top-4 left-3 right-3 md:right-auto md:left-4 md:w-[380px] z-[1000] flex items-center gap-1 pl-4 pr-1.5 h-[52px] rounded-full">
+      <div className="panel absolute top-3 md:top-4 left-3 right-3 md:right-auto md:left-4 md:w-[380px] z-[1000] flex items-center gap-1 pl-4 pr-1 h-[52px] rounded-[8px] has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent">
         <form
           role="search"
           className="flex-1 flex items-center gap-2.5 min-w-0"
@@ -206,7 +206,7 @@ export default function TrackingPage() {
                 setSearchMode(false);
                 reload();
               }}
-              className="shrink-0 h-10 px-2 text-[15px] font-medium text-accent"
+              className="shrink-0 h-11 px-2 rounded-[8px] text-[15px] font-bold text-accent"
             >
               Clear
             </button>
@@ -230,18 +230,18 @@ export default function TrackingPage() {
       {feed.status === "live" && (
         <div
           role="status"
-          className={`glass absolute left-1/2 -translate-x-1/2 bottom-6 z-[900] items-center gap-2 whitespace-nowrap px-4 h-10 rounded-full text-[13px] tabular-nums ${
+          className={`panel absolute left-1/2 -translate-x-1/2 bottom-6 z-[900] items-center gap-2 whitespace-nowrap px-4 h-11 rounded-[8px] text-[13px] tabular-nums ${
             selected ? "hidden md:flex" : "flex"
           }`}
         >
           <span className={`w-2 h-2 rounded-full ${feed.staleError ? "bg-minor" : "bg-ontime"} ${feed.refreshing ? "animate-pulse" : ""}`} />
-          <span className="font-semibold">
+          <span className="font-bold">
             {feed.aircraft.length.toLocaleString("en-US")} {searchMode ? "found" : "aircraft"}
           </span>
           {feed.staleError ? (
             <>
               <span className="text-label2">Update failed</span>
-              <button onClick={reload} className="font-semibold text-accent">
+              <button onClick={reload} className="h-11 font-bold text-accent">
                 Retry
               </button>
             </>
