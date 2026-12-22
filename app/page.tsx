@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { AircraftInfo, AircraftResponse, AircraftState, AirportPoint, Bounds, Feed, Route } from "@/lib/types";
 import {
@@ -28,6 +28,7 @@ type Selection = { icao24: string; snapshot: AircraftState } | null;
 const NO_AIRCRAFT: AircraftState[] = [];
 // A cold backend on Vercel can take 20 s; past this the request is a failure, not a wait.
 const FETCH_TIMEOUT_MS = 45_000;
+const SCHEDULE_REFRESH_MS = 120_000;
 
 export default function TrackingPage() {
   const [feed, setFeed] = useState<Feed>(() => ({ status: "waking", startedAt: Date.now() }));
@@ -158,6 +159,23 @@ export default function TrackingPage() {
     },
     [loadFeed, reload, handleSelect]
   );
+
+  // Delays and gates change in flight; refresh the open flight's schedule and trace.
+  const selectedIcao = selection?.icao24 ?? null;
+  const routeReady = route?.status === "ready";
+  useEffect(() => {
+    if (!selectedIcao || !routeReady) return;
+    const id = setInterval(() => {
+      fetchTrack(selectedIcao)
+        .then((track) =>
+          setRoute((r) =>
+            r?.icao24 === selectedIcao ? { ...r, path: track.path, schedule: track.schedule ?? r.schedule } : r
+          )
+        )
+        .catch(() => {});
+    }, SCHEDULE_REFRESH_MS);
+    return () => clearInterval(id);
+  }, [selectedIcao, routeReady]);
 
   const aircraft = feed.status === "live" ? feed.aircraft : NO_AIRCRAFT;
   const selected =

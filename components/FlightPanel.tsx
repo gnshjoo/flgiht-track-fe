@@ -142,6 +142,8 @@ function ProgressLine({ fraction }: { fraction: number | null }) {
 
 function Endpoint({ name, end, right }: { name?: string | null; end?: FlightEndpoint; right?: boolean }) {
   const best = end && bestTime(end);
+  // Runway time is wheels-off/on, not leaving or reaching the gate, so say which one is shown.
+  const basis = !end ? null : end.runwayTime ? (right ? "Landed" : "Took off") : end.revisedTime ? "Estimated" : "Scheduled";
   const delay = end ? delayMinutes(end) : null;
   const tone = delayTone(delay);
   return (
@@ -155,6 +157,7 @@ function Endpoint({ name, end, right }: { name?: string | null; end?: FlightEndp
           <span className={tone ? TEXT[tone] : ""}>{hhmm(best)}</span>
         </p>
       )}
+      {best && <p className="text-[12px] text-label2">{basis}</p>}
     </div>
   );
 }
