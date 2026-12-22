@@ -128,7 +128,8 @@ export default function TrackingMap({
         center: [36, 128],
         zoom: 5,
         minZoom: 3,
-        maxZoom: 14,
+        // Esri terrain tiles stop at zoom 9 outside the US; past it they read "Map data not yet available".
+        maxZoom: 9,
         zoomControl: false,
         worldCopyJump: true,
       });
@@ -136,7 +137,7 @@ export default function TrackingMap({
       // Esri needs no API key. One terrain base for both themes; CSS filters it into the night chart.
       L.tileLayer(TERRAIN_URL, {
         className: "terrain-tiles",
-        maxNativeZoom: 13,
+        maxNativeZoom: 9,
         attribution: "Esri, USGS, NOAA, HERE, Garmin, OpenStreetMap contributors",
       }).addTo(map);
       labelLayerRef.current = L.tileLayer(labelUrl(themeRef.current)).addTo(map);

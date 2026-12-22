@@ -11,7 +11,7 @@
   --c-label: 23 42 70;
   --c-label2: 86 100 122;
   --c-line: 23 42 70;
-  --c-accent: 168 22 111;
+  --c-accent: 140 52 104;
   --c-airport: 26 93 166;
   --c-plane: 23 42 70;
   --c-ontime: 34 118 74;
@@ -27,7 +27,7 @@
   --c-label: 228 235 243;
   --c-label2: 147 162 184;
   --c-line: 147 162 184;
-  --c-accent: 240 107 181;
+  --c-accent: 214 138 182;
   --c-airport: 125 179 240;
   --c-plane: 228 235 243;
   --c-ontime: 76 195 138;
@@ -93,10 +93,10 @@ summary:focus-visible {
 }
 
 .terrain-tiles {
-  filter: saturate(0.7) contrast(0.95);
+  filter: saturate(0.35) contrast(0.95);
 }
 .dark .terrain-tiles {
-  filter: grayscale(1) invert(1) brightness(1.35) contrast(0.75) sepia(1) hue-rotate(180deg) saturate(2.5) brightness(0.55);
+  filter: grayscale(1) invert(1) brightness(1.35) contrast(0.75) sepia(1) hue-rotate(180deg) saturate(1.6) brightness(0.55);
 }
 
 .plane {

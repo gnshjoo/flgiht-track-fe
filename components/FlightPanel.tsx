@@ -165,7 +165,7 @@ function Stand({ title, end, extra: [extraLabel, extra] }: { title: string; end:
       <h3 className="text-[13px] text-label2">{title}</h3>
       <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
         {end.terminal && <Big k="Terminal" v={end.terminal} />}
-        <Big k="Gate" v={end.gate} accent />
+        <Big k="Gate" v={end.gate} />
       </dl>
       {extra && (
         <p className="mt-2 text-[13px] text-label2">
@@ -176,11 +176,11 @@ function Stand({ title, end, extra: [extraLabel, extra] }: { title: string; end:
   );
 }
 
-function Big({ k, v, accent }: { k: string; v: string | null; accent?: boolean }) {
+function Big({ k, v }: { k: string; v: string | null }) {
   return (
     <div>
       <dt className="text-[12px] text-label2">{k}</dt>
-      <dd className={`text-[36px] font-bold leading-10 tabular-nums ${!v ? "text-label2/50" : accent ? "text-accent" : ""}`}>{v ?? "—"}</dd>
+      <dd className={`text-[36px] font-bold leading-10 tabular-nums ${!v ? "text-label2/50" : ""}`}>{v ?? "—"}</dd>
     </div>
   );
 }
