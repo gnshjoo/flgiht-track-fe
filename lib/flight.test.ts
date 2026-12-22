@@ -22,7 +22,7 @@ test("delay buckets", () => {
   assert.equal(delayLabel(61, en), "1h 1m late");
   assert.equal(delayLabel(4, ko), "정시");
   assert.equal(delayLabel(61, ko), "1시간 1분 지연");
-  assert.equal(delayLabel(-60, ko), "1시간 일찍");
+  assert.equal(delayLabel(-60, ko), "1시간 조기");
 });
 
 test("headline follows the leg that matters", () => {
@@ -32,9 +32,9 @@ test("headline follows the leg that matters", () => {
 });
 
 test("headline in Korean", () => {
-  assert.equal(headline(flight("EnRoute"), now, ko).text, "착륙까지 1시간 30분, 10분 일찍");
+  assert.equal(headline(flight("EnRoute"), now, ko).text, "착륙까지 1시간 30분, 10분 조기");
   assert.equal(headline(flight("Expected"), now, ko).text, "출발까지 11분, 31분 지연");
-  assert.equal(headline(flight("EnRoute"), Date.parse("2026-12-18T04:49:00Z"), ko).text, "곧 착륙, 10분 일찍");
+  assert.equal(headline(flight("EnRoute"), Date.parse("2026-12-18T04:49:00Z"), ko).text, "곧 착륙, 10분 조기");
   assert.equal(headline(flight("CanceledUncertain"), now, ko).text, "결항");
   assert.equal(headline(flight("Diverted"), now, ko).text, "회항");
   assert.equal(headline({ ...flight("Arrived"), arrival: end("2026-12-18T05:00:00Z") }, now, ko).text, "도착, 정시");

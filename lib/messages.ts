@@ -77,7 +77,7 @@ export const messages = {
     duration: (h, m) => (h === 0 ? `${m}분` : m === 0 ? `${h}시간` : `${h}시간 ${m}분`),
     onTime: "정시",
     late: (d) => `${d} 지연`,
-    early: (d) => `${d} 일찍`,
+    early: (d) => `${d} 조기`,
     canceled: "결항",
     diverted: "회항",
     arrived: "도착",
